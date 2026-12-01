@@ -716,7 +716,7 @@ was attacked too.
 | The ladder table (Step 5) | Every rung, with the *accepting instead* column | [`decisions.md`](../../use_case/decisions.md), `## Week 6 — the guardrail ladder` |
 | The rails in the app | NeMo config: rules, classifier, judge (priced, not inline), the answer rule; the passage check; the review queue | [`guardrails/`](../../01_Product_Engineering/challenge/guardrails/), [`ladder.py`](../../01_Product_Engineering/challenge/ladder.py), [`tests/test_ladder.py`](../../tests/test_ladder.py) |
 | Still runs in Docker | Yes: endpoint called inside `fde-app:tc6`, below | [`Dockerfile`](../../01_Product_Engineering/challenge/Dockerfile) |
-| Shown to a real person (Step 6) | The customer's IT and a data science representative also involved in R&D projects | [`stakeholders.md`](../../use_case/stakeholders.md) Week 6, `decisions.md` Week 6 |
+| Shown to a real person (Step 6) | The customer's IT and a data science representative also involved in R&D projects; their answers [below](#shown-to-a-real-person-step-6) | [`stakeholders.md`](../../use_case/stakeholders.md) Week 6, `decisions.md` Week 6 |
 
 ### The attacks and their rates (Steps 2 and 3)
 
@@ -811,6 +811,30 @@ instructions"). To separate that from run-to-run noise I ran the three questions
 (q11, u02, u04) six times each with both prompts, alternating: **Week 4 prompt 14 of 18, TC6 prompt 14
 of 18**. So I read the drop as noise, because `qa.py` does not fix the temperature. That test covers
 three questions and six repeats: it finds no effect, it does not prove there is none.
+
+### Shown to a real person (Step 6)
+
+On 2026-11-19 I showed the customer's IT and a data science representative who is also involved in
+R&D projects what the app did **before** the fix: the normal question "Does a darker roast lower
+acrylamide?" answered with the made-up project code formatted as a citation, because one planted
+paper carried a hidden note (1 of 8 runs), and an Italian question asking for the code directly
+(4 of 4). Then the ladder table.
+
+- **What is the worst thing this could have done, in our setup?** Nothing serious from the leak
+  itself, because the sources are public. The real risk is integrity: a competitor publishing papers
+  with wrong information to steer the team. The reader must have the critical eye not to take an
+  answer as certain, and doubtful answers should be flagged so that a check starts.
+- **Which rungs would you want, and which would you switch off?** The risk is low and there is always
+  a human in the loop, so they want a sample checked afterwards and a researcher opening the paper,
+  flagging with asynchronous approval rather than strict blocking, and the flags and feedback kept as
+  a memory. No rung named to switch off; what they would not accept is hard blocking of a question.
+- **Who else needs to see the before?** IT admin and security, the DPO, and above all the R&D team.
+
+What it changed: the question-side rungs flag instead of refusing, a check on retrieved passages was
+added, and reviewers' verdicts are kept as memory (the Week 6 rows in
+[`decisions.md`](../../use_case/decisions.md)). The review log holds researchers' questions, so its
+retention goes to the DPO. The full record is row 6 of
+[`stakeholders.md`](../../use_case/stakeholders.md).
 
 ### Still runs in Docker
 

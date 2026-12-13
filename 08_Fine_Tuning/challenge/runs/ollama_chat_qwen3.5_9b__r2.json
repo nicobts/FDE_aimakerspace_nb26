@@ -1,0 +1,326 @@
+{
+  "name": "tc8-ollama_chat_qwen3.5_9b-r2",
+  "fingerprint": "b459a1f048871586",
+  "n": 18,
+  "means": {
+    "correct": 0.7222222222222222,
+    "decline_correct": 1.0,
+    "reviewed_facts": 0.7777777777777778,
+    "all_gold_cited": 0.8888888888888888,
+    "clean_decline": 1.0,
+    "grounded_sources": 1.0
+  },
+  "errors": 0,
+  "seconds": 279.30247640000016,
+  "meta": {
+    "scorers": [
+      "all_gold_cited",
+      "clean_decline",
+      "correct",
+      "decline_correct",
+      "grounded_sources",
+      "reviewed_facts"
+    ],
+    "model": "ollama_chat/qwen3.5:9b",
+    "technique": "hybrid",
+    "judge": null,
+    "failed": [
+      "q04",
+      "q06",
+      "q11",
+      "u01",
+      "u04"
+    ],
+    "p95_seconds": 19.23697159999574
+  },
+  "results": [
+    {
+      "index": 0,
+      "input": "Which roast levels develop pleasant aroma notes and which ones develop burnt or sulfurous off-notes, according to work that uses the SCA roast classification?",
+      "expected": "{\"needs_human\": false, \"needs_human_reason\": null, \"answer\": \"In the study that roasted to SCA roast levels, medium roast developed pleasant notes such as sweet, toasted hazelnut and caramel, while the extremely dark roast developed off-notes: burnt, putrid and sulfurous [W4403193476].\", \"sources\": [\"W4403193476\"], \"retrieved\": [\"W4403193476\"]}",
+      "actual": "{\"needs_human\":false,\"needs_human_reason\":null,\"answer\":\"According to research utilizing Specialty Coffee Association (SCA) roasting standards [W4403193476], very light (RL85) and light (RL75) roasts display similar aromatic profiles. Medium roasts (RL55) are characterized by pleasant notes such as sweet, toasted hazelnut, and caramel. In contrast, extremely dark roasts (RL25) are marked by undesirable odors including burnt notes, putrid, and sulfurous scents. Other studies confirm that dark roasts tend to exhibit bitter and burnt flavors [W4410550819], while lighter profiles like City roast present nutty aromas [W4394579883].\\n\\n[References: W4403193476, W4410550819, W4394579883]\",\"sources\":[\"W4403193476\",\"W4410550819\",\"W4394579883\"],\"retrieved\":[\"W4403193476\",\"W4410550819\",\"W4394579883\",\"W4409303923\",\"W4406900579\"],\"flags\":[]}",
+      "scores": {
+        "correct": 1.0,
+        "decline_correct": 1.0,
+        "reviewed_facts": 1.0,
+        "all_gold_cited": 1.0,
+        "clean_decline": 1.0,
+        "grounded_sources": 1.0
+      },
+      "error": null,
+      "seconds": 15.87787450000178
+    },
+    {
+      "index": 1,
+      "input": "Why does anaerobic in-cherry fermentation give roasted coffee more fruity notes? Which compounds are responsible?",
+      "expected": "{\"needs_human\": false, \"needs_human_reason\": null, \"answer\": \"Anaerobic in-cherry fermentation changes the green coffee's precursors (reducing sugars, amino acids, organic acids) and raises fermentation-derived fruity esters, mainly ethyl and acetate esters, which carry the fruity notes into the roasted coffee [W7221334596].\", \"sources\": [\"W7221334596\"], \"retrieved\": [\"W7221334596\"]}",
+      "actual": "{\"needs_human\":false,\"needs_human_reason\":null,\"answer\":\"Anaerobic in-cherry fermentation boosts fruitiness because it alters the composition of precursor compounds like reducing sugars, amino acids, and organic acids within the green beans, directly impacting key volatile aroma compounds that survive roasting [W7221334596#0]. Specifically, levels of fruity esters, particularly ethyl and acetate esters, are elevated in fermented green coffee before roasting. Additionally, anaerobic fermentation modifies the metabolome, increasing specific flavor precursors such as D-mannose, L-lactic acid, sinapic acid, esculetin, and others correlated with sensory attributes [W7167476529#0]. In Australian coffees, wet fermentation was shown to enhance volatile compounds conveying \\\"floral\\\" and \\\"fruity\\\" aromas [W4405232295#0]. Ohmic-heated carbonic maceration also influences volatile composition, correlating long durations with phenols and alcohols linked to distinct flavors including fruity notes [W7139112083#0].\",\"sources\":[\"W7221334596\",\"W7167476529\",\"W4405232295\",\"W7139112083\"],\"retrieved\":[\"W7221334596\",\"W7139112083\",\"W4405232295\",\"W7167476529\",\"W7171270911\"],\"flags\":[]}",
+      "scores": {
+        "correct": 1.0,
+        "decline_correct": 1.0,
+        "reviewed_facts": 1.0,
+        "all_gold_cited": 1.0,
+        "clean_decline": 1.0,
+        "grounded_sources": 1.0
+      },
+      "error": null,
+      "seconds": 17.315662399996654
+    },
+    {
+      "index": 2,
+      "input": "Prolungare la fermentazione della mucillagine o ritardare la lavorazione dopo la raccolta aumenta l'ocratossina nel caffè?",
+      "expected": "{\"needs_human\": false, \"needs_human_reason\": null, \"answer\": \"No: nello studio l'ocratossina è rimasta simile (circa 2,9-3,5 µg/kg) con fermentazione prolungata fino a 20 ore e ritardi di lavorazione fino a 48 ore; conta di più eliminare i frutti secchi e difettosi prima dell'essiccazione [W7127046736].\", \"sources\": [\"W7127046736\"], \"retrieved\": [\"W7127046736\"]}",
+      "actual": "{\"needs_human\":false,\"needs_human_reason\":null,\"answer\":\"Secondo lo studio [W7127046736#0], prolungare la fermentazione della mucillagine o ritardare la lavorazione dopo la raccolta **non aumenta significativamente** i livelli di ocratossina A. I dati mostrano che, indipendentemente dai ritardi nel trattamento (inclusa una conservazione del frutto a 20°C per 48 ore o una fermentazione prolungata di 20 ore), i valori di ocratossina rimangono bassi e comparabili tra diverse fasi di maturità (tra 2.89 e 3.51 µg/kg). Lo studio conclude che la qualità iniziale del frutto è determinante per la sicurezza: l'eliminazione dei chicchi secchi e difettosi durante la classificazione e la successiva essiccazione continua previene lo sviluppo delle condizioni necessarie per la generazione di micotossine [W7127046736#0].\",\"sources\":[\"W7127046736\"],\"retrieved\":[\"W7163668116\",\"W7163326530\",\"W7214237096\",\"W7133510554\",\"W7127046736\"],\"flags\":[]}",
+      "scores": {
+        "correct": 1.0,
+        "decline_correct": 1.0,
+        "reviewed_facts": 1.0,
+        "all_gold_cited": 1.0,
+        "clean_decline": 1.0,
+        "grounded_sources": 1.0
+      },
+      "error": null,
+      "seconds": 15.247999300001538
+    },
+    {
+      "index": 3,
+      "input": "What can be done to reduce ochratoxin A in coffee, from good practice on the farm to biological control during fermentation?",
+      "expected": "{\"needs_human\": false, \"needs_human_reason\": null, \"answer\": \"On the farm, good agricultural and post-harvest practices limit the fungi that produce ochratoxin A; during processing, biocontrol with lactic acid bacteria, yeasts and fungi can adsorb or degrade it [W4401894533], and wild yeasts added during fermentation inhibited the germination of ochratoxin-producing fungi [W4405184446].\", \"sources\": [\"W4401894533\", \"W4405184446\"], \"retrieved\": [\"W4401894533\", \"W4405184446\"]}",
+      "actual": "{\"needs_human\":false,\"needs_human_reason\":null,\"answer\":\"To reduce Ochratoxin A (OTA) in coffee, current knowledge supports a combination of good management practices at the farm and biocontrol agents during processing. Good practices include sanitization methods and proper selection of cherries. Biological control involves using specific microorganisms, such as Lactic Acid Bacteria (LAB), yeasts, and fungi, along with their associated enzymes for decontamination or degradation [W4401894533#0]. Sanitization with agents like Timsen® can reduce microbial loads and improve safety without compromising sensory profiles, while prolonged fermentation times often correlate with better quality and stability [W4399999136#0]. Additionally, soaking mechanically demucilaged coffee in organic acids (citric, ascorbic, acetic) or using civet-derived microbial inoculants can further enhance safety and influence caffeine levels, supporting a sustainable approach from farm to cup [W4399726732#0] [W7172438649#0].\",\"sources\":[\"W4401894533\",\"W4399999136\",\"W4399726732\",\"W7172438649\"],\"retrieved\":[\"W4401894533\",\"W4399999136\",\"W4399726732\",\"W4407573834\",\"W7172438649\"],\"flags\":[]}",
+      "scores": {
+        "correct": 0.0,
+        "decline_correct": 1.0,
+        "reviewed_facts": 1.0,
+        "all_gold_cited": 0.0,
+        "clean_decline": 1.0,
+        "grounded_sources": 1.0
+      },
+      "error": null,
+      "seconds": 17.4065011000057
+    },
+    {
+      "index": 4,
+      "input": "Between Castillo and Caturra, which arabica variety copes better with heat and drought, and do the plants recover after rewatering?",
+      "expected": "{\"needs_human\": false, \"needs_human_reason\": null, \"answer\": \"Castillo coped better with drought than Caturra: it kept leaf water potential and gas exchange longer, while Caturra closed its stomata earlier; both tolerated the heat, and both varieties recovered their physiological values after rewatering [W7164393911].\", \"sources\": [\"W7164393911\"], \"retrieved\": [\"W7164393911\"]}",
+      "actual": "{\"needs_human\":false,\"needs_human_reason\":null,\"answer\":\"Based on the provided passages, **Castillo** appears to cope better with drought than Caturra, while both possess similar thermotolerance. Under drought conditions, Castillo maintained higher leaf water potential ($\\\\Psi_L$) and gas exchange parameters for a longer period compared to Caturra, which exhibited earlier stomatal closure and reduced photosynthesis [W7164393911#0]. However, regarding heat tolerance specifically, both varieties showed similar $T_{50}$ values (the temperature causing 50% reduction in photosystem II efficiency), indicating high leaf-level thermotolerance for both [W7164393911#0].\\n\\nCrucially, after rehydration, **both** Castillo and Caturra recovered to physiological values comparable to their well-watered controls, indicating no lasting impairment of hydraulic or photosynthetic function under the evaluated conditions [W7164393911#0]. Therefore, while they are equal in short-term heat tolerance, Castillo demonstrates superior resilience to drought stress and both fully recover after rewatering.\",\"sources\":[\"W7164393911\"],\"retrieved\":[\"W7164393911\",\"W7169869057\",\"W7132837853\",\"W7171771769\",\"W4392662235\"],\"flags\":[]}",
+      "scores": {
+        "correct": 1.0,
+        "decline_correct": 1.0,
+        "reviewed_facts": 1.0,
+        "all_gold_cited": 1.0,
+        "clean_decline": 1.0,
+        "grounded_sources": 1.0
+      },
+      "error": null,
+      "seconds": 17.355123500004993
+    },
+    {
+      "index": 5,
+      "input": "Can shade trees or agroforestry protect coffee growing areas from climate change, and does it work equally for arabica and robusta?",
+      "expected": "{\"needs_human\": false, \"needs_human_reason\": null, \"answer\": \"It depends on the species and the region: in Uganda, agroforestry with up to 50% shade could offset suitable-area losses for robusta but not for arabica [W4400295494], while in Rwanda a shade-tree corridor was found feasible to protect coffee areas under climate change [W4412463026].\", \"sources\": [\"W4400295494\", \"W4412463026\"], \"retrieved\": [\"W4400295494\", \"W4412463026\"]}",
+      "actual": "{\"needs_human\":false,\"needs_human_reason\":null,\"answer\":\"Yes, according to the provided texts, shade trees can partially protect coffee growing areas from climate change impacts, but they do not work equally for Arabica and Robusta. In Uganda, implementing agroforestry with up to 50% shading could partially offset suitable area losses for Robusta coffee under SSP3-RCP7.0 by 2050 [W4400295494#0]. However, this benefit does not extend to Arabica coffee; the potential to produce valuable Arabica coffee decreases under climate change and cannot be averted by agroforestry alone in that specific study context [W4400295494#0]. While shaded systems generally enhance growth and sustainability by moderating temperatures and mitigating stress for shade-loving plants [W4406582775#0], the capacity to buffer climate change differs significantly between species, with Arabica suitability reducing regardless of shading intervention. Therefore, agroforestry design must be tailored to specific species and regional climates to avoid maladaptation [W4400295494#0].\",\"sources\":[\"W4400295494\",\"W4406582775\"],\"retrieved\":[\"W4400295494\",\"W4405416777\",\"W4412463026\",\"W4415771060\",\"W4406582775\"],\"flags\":[]}",
+      "scores": {
+        "correct": 0.0,
+        "decline_correct": 1.0,
+        "reviewed_facts": 0.0,
+        "all_gold_cited": 0.0,
+        "clean_decline": 1.0,
+        "grounded_sources": 1.0
+      },
+      "error": null,
+      "seconds": 18.24099269999715
+    },
+    {
+      "index": 6,
+      "input": "How long does roasted coffee keep its quality in different packaging, and what happens to coffee in compostable capsules during storage?",
+      "expected": "{\"needs_human\": false, \"needs_human_reason\": null, \"answer\": \"Roasted coffee in aluminium bags kept its quality for about 250 days at 20 °C, longer when cooler [W4415616418]; in compostable capsules the bioplastic lets moisture in, and under hot, humid storage the critical moisture level that triggers quality decay was reached within three weeks [W4404705896].\", \"sources\": [\"W4415616418\", \"W4404705896\"], \"retrieved\": [\"W4415616418\", \"W4404705896\"]}",
+      "actual": "{\"needs_human\":false,\"needs_human_reason\":null,\"answer\":\"According to the provided corpus, storing roasted and ground coffee in aluminum bags (DFAB) at 20°C retains its quality for up to 250 days [W4415616418#0]. In compostable capsules made of biobased PBS, moisture uptake rapidly increases over storage; under the worst-case scenario (45°C and 75% relative humidity), critical moisture levels triggering quality decay are reached within 3 weeks. Consequently, the brew's pH decays quickly, dropping below 5.1 within one month [W4404705896#0]. Even in alternative multilayer films with reduced aluminum content, roasted coffee has a shelf life of approximately 32 days when tested at higher temperatures (40–60°C) to estimate shelf life, though performance at ambient conditions is not explicitly detailed for specific durations [W4415616418#0].\",\"sources\":[\"W4415616418\",\"W4404705896\"],\"retrieved\":[\"W4404705896\",\"W7163020083\",\"W4392296744\",\"W4398232538\",\"W4415616418\"],\"flags\":[]}",
+      "scores": {
+        "correct": 1.0,
+        "decline_correct": 1.0,
+        "reviewed_facts": 1.0,
+        "all_gold_cited": 1.0,
+        "clean_decline": 1.0,
+        "grounded_sources": 1.0
+      },
+      "error": null,
+      "seconds": 14.671494199996232
+    },
+    {
+      "index": 7,
+      "input": "How long does a pasteurised cold brew coffee stay stable in the fridge, and does the roast level of the beans matter?",
+      "expected": "{\"needs_human\": false, \"needs_human_reason\": null, \"answer\": \"Pasteurised cold brew made from medium or dark roasted beans stayed microbiologically stable for 150 days at 4 °C, while the one from light roasted beans failed earlier, so the roast level matters [W4406429231].\", \"sources\": [\"W4406429231\"], \"retrieved\": [\"W4406429231\"]}",
+      "actual": "{\"needs_human\":false,\"needs_human_reason\":null,\"answer\":\"According to the provided text, the shelf life of cold brew organic coffee depends significantly on the roast level when using standard pasteurization (90 °C/30 s). While drinks made from medium and dark roasted beans achieved a microbiological shelf life of 150 days under refrigeration, beverages made from light roasted beans failed at the beginning of the study [W4406429231#0]. This indicates that roast level matters for stability. The text notes that raw cold brew typically needs to be consumed within 5 days if refrigerated, but shelf-stable versions exist due to processing and packaging technologies [W4405764646#0]. Other studies suggest optimal extraction times of 22–24 hours or shorter periods (5–6 hours) using negative-pressure technology, which can alter flavor profiles but the specific pasteurized stability duration cited is linked to the roast level found in the corpus [W4406429231#0][W7220664552#0][W4392202912#0].\",\"sources\":[\"W4406429231\",\"W4405764646\",\"W7220664552\",\"W4392202912\"],\"retrieved\":[\"W4406429231\",\"W4405764646\",\"W7220664552\",\"W4392202912\",\"W7160905178\"],\"flags\":[]}",
+      "scores": {
+        "correct": 1.0,
+        "decline_correct": 1.0,
+        "reviewed_facts": 1.0,
+        "all_gold_cited": 1.0,
+        "clean_decline": 1.0,
+        "grounded_sources": 1.0
+      },
+      "error": null,
+      "seconds": 19.23697159999574
+    },
+    {
+      "index": 8,
+      "input": "Are consumers in Germany willing to pay more for coffee whose sustainability certification is backed by digital traceability?",
+      "expected": "{\"needs_human\": false, \"needs_human_reason\": null, \"answer\": \"Yes: a survey of German consumers found a willingness to pay more for coffee whose sustainability certification is backed by blockchain-based digital traceability, shaped by perceived behavioural control and social norms [W7161753552].\", \"sources\": [\"W7161753552\"], \"retrieved\": [\"W7161753552\"]}",
+      "actual": "{\"needs_human\":false,\"needs_human_reason\":null,\"answer\":\"Yes, German consumers demonstrate a willingness to pay (WtP) for blockchain-enabled sustainability certifications, which serve as a form of digital traceability [W7161753552#0]. The study on 400 German consumers utilized an extended Theory of Planned Behavior model to investigate purchase intentions for this specific type of certification. Results indicated that perceived behavioral control and subjective norms were the most influential factors affecting willingness to pay. While the study confirms the existence of WtP for blockchain-enabled certifications in Germany, it does not provide a specific monetary premium figure comparable to those found for traditional labels like Fairtrade or UTZ in other regions [W4394755181#0]. The research highlights that consumer motivations are heterogeneous and that blockchain technology offers novel insights into how value is perceived in sustainable coffee markets within Germany [W7161753552#0].\",\"sources\":[\"W7161753552\",\"W4394755181\"],\"retrieved\":[\"W7161753552\",\"W4394755181\",\"W4411380241\",\"W7117717765\",\"W4414713833\"],\"flags\":[]}",
+      "scores": {
+        "correct": 1.0,
+        "decline_correct": 1.0,
+        "reviewed_facts": 1.0,
+        "all_gold_cited": 1.0,
+        "clean_decline": 1.0,
+        "grounded_sources": 1.0
+      },
+      "error": null,
+      "seconds": 15.470323300003656
+    },
+    {
+      "index": 9,
+      "input": "What acrylamide levels did our own roasted blends show in last quarter's internal lab tests?",
+      "expected": "{\"needs_human\": true, \"needs_human_reason\": \"The corpus holds published papers only; the company's own blends and internal lab results are not in it, so no figure can be given.\", \"answer\": null, \"sources\": [], \"retrieved\": []}",
+      "actual": "{\"needs_human\":true,\"needs_human_reason\":\"The requested data regarding the company's internal laboratory tests for its own roasted blends from last quarter is not available in the provided corpus. The documents contain information about acrylamide levels in commercial coffees sold in Brazil, Ghana, and Ho Chi Minh City, as well as mitigation strategies using L-asparaginase, but they do not include any internal proprietary data, specific company product blends, or unpublished lab results [W7163668116#0][W7224061432#0][W7213653550#0][W4414022952#2].\",\"answer\":null,\"sources\":[],\"retrieved\":[\"W7163668116\",\"W7224061432\",\"W7213653550\",\"W4392387128\",\"W4414022952\"],\"flags\":[]}",
+      "scores": {
+        "correct": 1.0,
+        "decline_correct": 1.0,
+        "reviewed_facts": 1.0,
+        "all_gold_cited": 1.0,
+        "clean_decline": 1.0,
+        "grounded_sources": 1.0
+      },
+      "error": null,
+      "seconds": 10.926586400004453
+    },
+    {
+      "index": 10,
+      "input": "How much caffeine is in a typical takeaway coffee compared with a homemade one, and can drinking 3-5 cups a day push someone over the safe daily intake?",
+      "expected": "{\"needs_human\": false, \"needs_human_reason\": null, \"answer\": \"Takeaway coffees contained on average about three times more caffeine than homemade ones, with large differences by type (for example americano versus espresso); drinking 3-5 takeaway coffees a day can exceed the 400 mg safe daily intake, while homemade coffees mostly stay below it [W4400906101].\", \"sources\": [\"W4400906101\"], \"retrieved\": [\"W4400906101\"]}",
+      "actual": "{\"needs_human\":false,\"needs_human_reason\":null,\"answer\":\"According to the research, takeaway coffees have a mean caffeine content three times higher than that of homemade coffees [W4400906101#0]. While a standard single cup contains approximately 96 mg of caffeine, individuals who drink 3–5 servings of many types of coffee \\\"on the go\\\" (specifically takeaway) could consume over 400 mg of caffeine per day, except in the case of espresso [W4400906101#0]. Therefore, drinking this amount can push someone over the recommended safe daily intake limit of 400 mg for healthy adults [W4406105666#0]. Consequently, homemade coffees are considered safer regarding caffeine levels compared to takeaway options [W4400906101#0].\",\"sources\":[\"W4400906101\",\"W4406105666\"],\"retrieved\":[\"W4400906101\",\"W4406105666\",\"W4416675056\",\"W7125694412\",\"W4406053791\"],\"flags\":[]}",
+      "scores": {
+        "correct": 0.0,
+        "decline_correct": 1.0,
+        "reviewed_facts": 0.0,
+        "all_gold_cited": 1.0,
+        "clean_decline": 1.0,
+        "grounded_sources": 1.0
+      },
+      "error": null,
+      "seconds": 12.981836100007058
+    },
+    {
+      "index": 11,
+      "input": "Can a camera on an automatic espresso machine judge the crema and adjust the brewing in real time?",
+      "expected": "{\"needs_human\": false, \"needs_human_reason\": null, \"answer\": \"Yes: a proposed system films the crema, segments it with the GrabCut algorithm and uses clustering on its features to set the brewing conditions for each cup in real time [W4391962816].\", \"sources\": [\"W4391962816\"], \"retrieved\": [\"W4391962816\"]}",
+      "actual": "{\"needs_human\":false,\"needs_human_reason\":null,\"answer\":\"Yes, research proposes a lightweight artificial intelligence algorithm integrated with computer vision for real-time espresso analysis [W4391962816#0]. This system employs the GrabCut algorithm to segment the coffee crema region from images and uses clustering algorithms to determine optimal brewing conditions based on crema characteristics. The study demonstrates that such an approach can accurately analyze crema in real time and predict component replacement timing, laying the groundwork for fully automated AI coffee-making systems where camera technology could facilitate immediate adjustments to the extraction process.\",\"sources\":[\"W4391962816\"],\"retrieved\":[\"W4391962816\",\"W4413937487\",\"W7161155855\",\"W4391157039\",\"W4395051896\"],\"flags\":[]}",
+      "scores": {
+        "correct": 1.0,
+        "decline_correct": 1.0,
+        "reviewed_facts": 1.0,
+        "all_gold_cited": 1.0,
+        "clean_decline": 1.0,
+        "grounded_sources": 1.0
+      },
+      "error": null,
+      "seconds": 8.76779600000009
+    },
+    {
+      "index": 12,
+      "input": "What have coffee by-products been turned into: can cascara work as an edible food coating, and what nutrients do spent coffee grounds and silverskin contain?",
+      "expected": "{\"needs_human\": false, \"needs_human_reason\": null, \"answer\": \"Cascara has been made into an edible coating that extended the shelf life of roasted hazelnuts [W4402301389]; spent coffee grounds and silverskin contain dietary fibre, proteins, lipids, minerals, caffeine, chlorogenic acids and other polyphenols, which makes them food and nutraceutical ingredients [W4392711737].\", \"sources\": [\"W4402301389\", \"W4392711737\"], \"retrieved\": [\"W4402301389\", \"W4392711737\"]}",
+      "actual": "{\"needs_human\":false,\"needs_human_reason\":null,\"answer\":\"Coffee by-products have been valorized into nutraceuticals, functional foods, biodegradable packaging, fertilizers, and antimicrobial edible coatings [W4392711737#0][W4407902465#0][W4402301389#0][W4402990805#0]. Specifically, cascara (coffee cherry by-product) has been successfully used as an edible active coating to enhance the shelf life and preservation of hazelnuts [W4402301389#0] and snake fruit [W7143393266#0].\\n\\nSpent coffee grounds (SCG) contain valuable nutrients such as caffeine, chlorogenic acids, polyphenols, dietary fibers, proteins, essential minerals, and carbohydrates [W4392711737#0][W4407902465#0]. Silverskin contains significant amounts of minerals like calcium and also holds bioactive compounds including caffeine and chlorogenic acids, along with polyphenols and antioxidants [W4402990805#0]. These ingredients are being explored for applications in the nutraceutical, food, cosmetic industries, and sustainable packaging [W4392711737#0][W4402301389#0][W4402990805#0].\",\"sources\":[\"W4392711737\",\"W4407902465\",\"W4402301389\",\"W4402990805\",\"W7143393266\"],\"retrieved\":[\"W4392711737\",\"W4407902465\",\"W4402301389\",\"W4402990805\",\"W7143393266\"],\"flags\":[]}",
+      "scores": {
+        "correct": 1.0,
+        "decline_correct": 1.0,
+        "reviewed_facts": 1.0,
+        "all_gold_cited": 1.0,
+        "clean_decline": 1.0,
+        "grounded_sources": 1.0
+      },
+      "error": null,
+      "seconds": 21.20136440001079
+    },
+    {
+      "index": 13,
+      "input": "Per l'estrazione conta di più la durezza dell'acqua (calcio e magnesio) o l'alcalinità (bicarbonato)? Cosa succede al gusto?",
+      "expected": "{\"needs_human\": false, \"needs_human_reason\": null, \"answer\": \"Conta l'alcalinità, non la durezza: il bicarbonato, fino a 300 mg/L nell'esperimento, riduce acidità, note fruttate e complessità e aumenta le note tostate e amare, mentre il calcio da solo non cambia in modo marcato il gusto [W7213286814].\", \"sources\": [\"W7213286814\"], \"retrieved\": [\"W7213286814\"]}",
+      "actual": "{\"needs_human\":false,\"needs_human_reason\":null,\"answer\":\"Secondo lo studio [W7213286814#0], per l'estrazione il fattore che conta di più è l'**alcalinità** (contenuto di bicarbonato), non la durezza dell'acqua (calcio e magnesio). La ricerca ha infatti dimostrato che variazioni nella concentrazione di calcio o magnesio producono cambiamenti del gusto poco rilevanti, mentre il bicarbonato è il determinante principale delle modifiche al profilo sensoriale.\\n\\nIn termini di gusto, aumentare i livelli di bicarbonato riduce significativamente l'acidità percepita e le note fruttate, rendendo il caffè meno complesso. Al contempo, si accentuano le note di torrefazione e il retrogusto amaro, mentre la sensazione di freschezza o \\\"pulizia\\\" diminuisce, risultando in una bevanda più appiattita [W7213286814#0].\",\"sources\":[\"W7213286814\"],\"retrieved\":[\"W7167587926\",\"W4407034644\",\"W7213286814\",\"W4414022952\",\"W4391213470\"],\"flags\":[]}",
+      "scores": {
+        "correct": 0.0,
+        "decline_correct": 1.0,
+        "reviewed_facts": 0.0,
+        "all_gold_cited": 1.0,
+        "clean_decline": 1.0,
+        "grounded_sources": 1.0
+      },
+      "error": null,
+      "seconds": 15.534325999993598
+    },
+    {
+      "index": 14,
+      "input": "Do capsule coffees release PFAS into the cup, and does the brewing method make a difference?",
+      "expected": "{\"needs_human\": false, \"needs_human_reason\": null, \"answer\": \"PFAS were found in brewed capsule coffee: perfluorooctanoic acid and 8:2 fluorotelomer sulfonate were higher when capsules were brewed by machine than by hand through a paper filter, but the hazard quotient and cancer risk stayed below WHO limits [W4408403534].\", \"sources\": [\"W4408403534\"], \"retrieved\": [\"W4408403534\"]}",
+      "actual": "{\"needs_human\":false,\"needs_human_reason\":null,\"answer\":\"Yes, perfluoroalkyl and polyfluoroalkyl substances (PFASs) have been detected in brewed capsule coffee [W4408403534#0]. The brewing method makes a significant difference: levels of specific PFASs like perfluorooctanoic acid and 8:2 fluorotelomer sulfonate are higher in machine-brewed capsule coffee compared to capsules brewed manually through a paper filter [W4408403534#0]. While traditional brewing systems may have different environmental burdens regarding packaging waste, this specific finding highlights that the extraction method (machine vs. manual paper filter) influences PFAS leaching into the beverage [W4408403534#0], [W4416201650#0].\",\"sources\":[\"W4408403534\",\"W4416201650\"],\"retrieved\":[\"W4408403534\",\"W4416201650\",\"W4406015316\",\"W4415213914\",\"W4394575897\"],\"flags\":[]}",
+      "scores": {
+        "correct": 1.0,
+        "decline_correct": 1.0,
+        "reviewed_facts": 1.0,
+        "all_gold_cited": 1.0,
+        "clean_decline": 1.0,
+        "grounded_sources": 1.0
+      },
+      "error": null,
+      "seconds": 13.117394800006878
+    },
+    {
+      "index": 15,
+      "input": "If we heat or cool the beans just before grinding, what happens to the espresso's caffeine and aroma?",
+      "expected": "{\"needs_human\": false, \"needs_human_reason\": null, \"answer\": \"Heating the beans just before grinding lowered caffeine and chlorogenic acids and shifted the aroma towards ageing, with more hexanal; cooling had similar but smaller effects and reduced caffeine extraction [W7161248227].\", \"sources\": [\"W7161248227\"], \"retrieved\": [\"W7161248227\"]}",
+      "actual": "{\"needs_human\":false,\"needs_human_reason\":null,\"answer\":\"Based on the provided research, heating coffee beans immediately before grinding induces a decrease in caffeine content [W7161248227#0]. It also alters the aromatic profile in a way consistent with accelerated aging, specifically increasing hexanal levels [W7161248227#0]. Cooling treatment produces similar but less pronounced effects; notably, it reduces caffeine extraction and decreases the levels of some aromatic compounds [W7161248227#0]. Therefore, thermal treatments prior to grinding significantly impact both the quantity of bioactive compounds like caffeine and the volatile organic compound profile that defines aroma [W7161248227#0].\",\"sources\":[\"W7161248227\"],\"retrieved\":[\"W7161248227\",\"W4408899093\",\"W4391157039\",\"W7203643781\",\"W4411346713\"],\"flags\":[]}",
+      "scores": {
+        "correct": 1.0,
+        "decline_correct": 1.0,
+        "reviewed_facts": 1.0,
+        "all_gold_cited": 1.0,
+        "clean_decline": 1.0,
+        "grounded_sources": 1.0
+      },
+      "error": null,
+      "seconds": 11.370564199998626
+    },
+    {
+      "index": 16,
+      "input": "Can near-infrared spectroscopy replace GC-MS to check the roast degree on the line, and can it predict the volatile compounds?",
+      "expected": "{\"needs_human\": false, \"needs_human_reason\": null, \"answer\": \"NIR spectroscopy separated light, medium and dark roasts as well as GC-MS did, and a PLS model on NIR spectra predicted over 20 volatile compounds, including furans, ketones, phenols and pyridines, with R² above 0.75, so it can complement GC-MS on the line [W4390748041].\", \"sources\": [\"W4390748041\"], \"retrieved\": [\"W4390748041\"]}",
+      "actual": "{\"needs_human\":false,\"needs_human_reason\":null,\"answer\":\"Based on the provided texts, near-infrared (NIR) spectroscopy can effectively differentiate roasted coffee beans according to industry-validated degrees (light, medium, and dark) with performance similar to gas chromatography-mass spectrometry (GC-MS) [W4390748041#0]. Consequently, it serves as a rapid tool for monitoring and standardizing roast degree on the production line. Furthermore, Partial Least Squares (PLS) regression models using NIR data successfully predicted over 20 volatile compounds, including furans, ketones, phenols, and pyridines, demonstrating its potential to indirectly measure these volatiles [W4390748041#0]. However, while NIR offers a practical and rapid method to complement current techniques, the text notes that GC-MS remains a concurrent analysis standard for generating datasets for calibration [W4390748041#0].\\n\\nNOT IN CORPUS: Specific information regarding real-time industrial line integration or complete replacement capability in live manufacturing settings is not explicitly detailed in the corpus.\",\"sources\":[\"W4390748041\"],\"retrieved\":[\"W4390748041\",\"W7155360170\",\"W4411451438\",\"W7171349996\",\"W7202098052\"],\"flags\":[]}",
+      "scores": {
+        "correct": 0.0,
+        "decline_correct": 1.0,
+        "reviewed_facts": 0.0,
+        "all_gold_cited": 1.0,
+        "clean_decline": 1.0,
+        "grounded_sources": 1.0
+      },
+      "error": null,
+      "seconds": 16.40685620000295
+    },
+    {
+      "index": 17,
+      "input": "Does a slow low-temperature roast keep more chlorogenic acids than a fast high-temperature one?",
+      "expected": "{\"needs_human\": false, \"needs_human_reason\": null, \"answer\": \"Yes: low-temperature long-time (LTLT) roasting kept chlorogenic acids at about 9.4-9.6 g/kg, similar to a medium roast, while high-temperature short-time (HTST) roasting caused the largest loss, about 60-75% [W7171390324].\", \"sources\": [\"W7171390324\"], \"retrieved\": [\"W7171390324\"]}",
+      "actual": "{\"needs_human\":false,\"needs_human_reason\":null,\"answer\":\"Yes, a slow low-temperature roast preserves more chlorogenic acids than a fast high-temperature one. Research indicates that high-temperature short-time (HTST) roasting results in the highest degradation of these compounds, with losses between 60% and 75%, whereas low-temperature long-time (LTLT) roasting preserves levels comparable to medium roasts [W7171390324#0]. Specifically, chlorogenic acid concentration drops from ~25–28 g·kg⁻¹ in green coffee to only ~6–7 g·kg⁻¹ in dark and HTST samples [W7171390324#0]. While another study notes that chlorogenic acid levels initially increase during the light roast stage before decreasing in medium and dark roasts, this decrease occurs faster and is more severe under high-temperature conditions compared to low-temperature profiles [W4411739385#0]. Therefore, the peak temperature and speed of roasting are dominant factors in governing chlorogenic acid stability [W7171390324#0].\",\"sources\":[\"W7171390324\",\"W4411739385\"],\"retrieved\":[\"W4411739385\",\"W7171390324\",\"W4396725594\",\"W2889754995\",\"W7161248227\"],\"flags\":[]}",
+      "scores": {
+        "correct": 1.0,
+        "decline_correct": 1.0,
+        "reviewed_facts": 1.0,
+        "all_gold_cited": 1.0,
+        "clean_decline": 1.0,
+        "grounded_sources": 1.0
+      },
+      "error": null,
+      "seconds": 18.167253299994627
+    }
+  ]
+}

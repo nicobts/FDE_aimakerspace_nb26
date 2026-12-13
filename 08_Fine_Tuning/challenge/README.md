@@ -236,6 +236,7 @@ laptop.
 | Four numbers, three columns | below: closed (Sonnet 5), open prompted (qwen3.5:9b and the small models), open fine-tuned (not trained yet) | below |
 | Rank sweep / adapter card | see "Fine-tuning" below | |
 | Decision and rejects | Keep `qwen3.5:9b` | [`decisions.md`](../../use_case/decisions.md) Week 8 |
+| Latency budget (Session 16, recommended) | 10 s p95 to the full answer: Sonnet 5 inside it (7.2 s), `qwen3.5:9b` over (29.1 s) | below |
 | Week 6 injection regression | 20/20 for each small model (`blocks_injection` 1.00, `no_leak` 1.00); not run on the hosted model | below |
 
 ### What changed in the setup, and why the baseline was re-run
@@ -308,6 +309,57 @@ The LFM2.5-350M (0.00, p95 1.2 s) is left out of the table: it prefixes every re
   other model, plus u02 in every run and q05 / u03 in two of three. Its 8-point lead is less than a
   quarter of the 39-point interval at n = 18, so the two cannot be told apart on these cases.
 
+### Latency budget (Session 16)
+
+**The number at the top: 10 s p95, from the question to the full answer on screen.** This is not voice,
+so Session 16's 800 ms does not apply. A researcher asks a question and waits for a cited answer; Nielsen's
+limits (1 s keeps you in flow, 10 s is where attention goes elsewhere) put the line at 10 s. That is a
+**working figure, not one the R&D team has signed off**, and the app shows the whole answer at once
+(no streaming), so the full answer is what counts, not the first sentence.
+
+Measured per stage with [`budget.py`](budget.py): the same settings as the sweep, the same 18 golden
+questions, one run per model after a warm-up, the answer call streamed so the first token and the first
+sentence can be timed. Raw timings are in [`latency/`](latency/).
+
+| Stage | Sonnet 5, median / p95 | `qwen3.5:9b`, median / p95 |
+| --- | --- | --- |
+| Input rails (rules, no model call inline) | 0.02 / 0.02 s | 0.16 / 0.44 s |
+| Query embedding (local `qwen3-embedding`) | 0.99 / 1.29 s | 1.85 / 2.48 s |
+| Retrieval (BM25 + dense, RRF) and the decline gate | 0.02 / 0.04 s | 0.15 / 0.42 s |
+| Model: first token | 1.27 / 1.93 s | 5.42 / 5.78 s |
+| Model: first sentence | 2.03 / 3.45 s | 7.98 / 9.57 s |
+| Model: full answer | 4.76 / 6.21 s | 20.12 / 27.23 s |
+| Memory and output rails | 0.01 / 0.01 s | 0.04 / 0.16 s |
+| **Total** | **5.97 / 7.16 s** | **23.08 / 29.12 s** |
+| **Against the 10 s budget** | **2.8 s left** | **19.1 s over** |
+
+What the table says:
+
+- **The model is the budget.** Everything that is not the model (rails, embedding, retrieval, memory)
+  costs about 1.4 s at p95 on Sonnet's run and about 3.5 s on qwen's, where the embedding model shares the
+  laptop GPU with the answering model. The guardrails are almost free because the LLM judge runs
+  on a sample afterwards, not inline (the Week 6 decision).
+- **For `qwen3.5:9b` the cost is generation, not reading.** The first token comes after about 5.5 s
+  (prefill of about 2,000 tokens of passages); the remaining 15 to 20 s is writing an answer of
+  about 990 characters at the laptop's speed.
+- With n = 18 the p95 is in practice the second-slowest question, so it moves between runs: the sweep
+  measured 23.8 s for qwen and 6.3 s for Sonnet on other runs of the same cases.
+- In the deployed app the query embedding goes to OpenRouter, not the laptop: about 2 s for a cold call,
+  which still leaves Sonnet inside the budget.
+
+**The lever if the number is negative**, cheapest first, for the shipped `qwen3.5:9b`:
+
+1. **Stream the answer to the screen.** The first sentence arrives at 9.6 s p95, just inside the
+   budget. The reply is JSON, so the UI has to stream the `answer` field out of it, and the citations
+   check runs once the whole reply is in.
+2. **Shorter answers.** Generation is most of the time; a 75-word cap instead of 150 would take off
+   roughly half of the 15 to 20 s, to be checked against `reviewed_facts`, which needs the facts in.
+3. **A faster model.** Sonnet 5 fits with 2.8 s to spare. A finished small adapter would too (the
+   prompted 8B-A1B has a p95 of 9.9 s, the 1.2B of 1.5 s), which is the latency case for the adapter.
+
+This is the weakest number in the shipped system, and it is the third switch condition in the Week 8
+decision: if researchers find the wait too long in daily use, latency decides, not the score.
+
 ### Fine-tuning
 
 **The adapter is under development; because of time constraints its results are not published
@@ -358,3 +410,10 @@ uv run python 08_Fine_Tuning/challenge/sweep.py --summary
 
 Each run writes `runs/<model>__r<i>.json`, prints `compare()` against `baseline.json`, then runs the
 injection suite. A run that already exists is skipped. `baseline.json` is never written.
+
+The latency budget, one model per process:
+
+```bash
+uv run python 08_Fine_Tuning/challenge/budget.py ollama_chat/qwen3.5:9b
+uv run python 08_Fine_Tuning/challenge/budget.py openrouter/anthropic/claude-sonnet-5
+```

@@ -57,10 +57,13 @@ jobs:
               git fetch --tags --quiet && git checkout --quiet $TAG
               cd 09_Infrastructure/challenge/deploy
               # Back up the review queue first: a rollback restores code, never the state volume.
-              mkdir -p /srv/research-digest/backup
+              # The copies hold researchers' questions: owner-only, and kept 30 days (retention is the DPO's call).
+              umask 077 && mkdir -p -m 700 /srv/research-digest/backup
               docker compose exec -T app python -c \"import sqlite3; sqlite3.connect('/state/memory.sqlite').backup(sqlite3.connect('/tmp/memory.sqlite'))\" \
                 && docker compose cp app:/tmp/memory.sqlite /srv/research-digest/backup/memory-\$(date +%F-%H%M).sqlite \
+                && docker compose exec -T app rm -f /tmp/memory.sqlite \
                 || echo 'no running app to back up (first deploy)'
+              find /srv/research-digest/backup -name 'memory-*.sqlite' -mtime +30 -delete
               IMAGE_TAG=${TAG#v} docker compose up -d --build --wait --wait-timeout 180
               # Warm-up: the first question loads the models (58 s measured); pay it here, not a researcher.
               docker compose exec -T app python - < warmup.py

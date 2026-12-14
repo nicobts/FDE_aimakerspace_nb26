@@ -4,7 +4,7 @@
 # On the VM, from this directory:
 #   IMAGE_TAG=1.0.0 docker compose up -d --build
 #
-# Placeholders, never committed with real values: APP_HOST, TRAEFIK_NETWORK, AUTH_MIDDLEWARE.
+# Placeholders, never committed with real values: APP_HOST, PROXY_NETWORK, AUTH_MIDDLEWARE.
 # Secrets come from .env next to this file (written by the deploy job, mode 600, never in git).
 
 name: research-digest
@@ -17,8 +17,10 @@ services:
     restart: unless-stopped
 
     # No "ports:". The app is reachable only through Traefik, and Traefik only after the auth proxy.
-    # A published port would let anyone on the VM's network skip SSO.
-    networks: [edge]
+    # A published port would let anyone on the VM's network skip SSO. Nor is it on the stack's shared
+    # network: every other container there (gateway, agent builder, ...) could call it directly. It joins
+    # a network only Traefik shares, and the project's own default network for outbound model calls.
+    networks: [proxy, default]
 
     env_file: .env
     environment:
@@ -58,7 +60,7 @@ services:
 
     labels:
       traefik.enable: "true"
-      traefik.docker.network: ${TRAEFIK_NETWORK:-edge}
+      traefik.docker.network: ${PROXY_NETWORK:-research-digest-proxy}
       traefik.http.routers.research-digest.rule: Host(`${APP_HOST:?set APP_HOST}`)
       traefik.http.routers.research-digest.entrypoints: websecure
       traefik.http.routers.research-digest.tls: "true"
@@ -67,9 +69,12 @@ services:
       traefik.http.services.research-digest.loadbalancer.server.port: "7860"
 
 networks:
-  edge:
-    name: ${TRAEFIK_NETWORK:-edge}
-    external: true   # Traefik's network, created with the stack, not by this app
+  # Created once with `docker network create --internal research-digest-proxy` and attached to Traefik
+  # (`docker network connect research-digest-proxy traefik`). Internal: nothing on it reaches the internet.
+  proxy:
+    name: ${PROXY_NETWORK:-research-digest-proxy}
+    external: true
+  default: {}   # this project only: the app's way out to the model API
 
 volumes:
   state:

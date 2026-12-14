@@ -58,11 +58,16 @@ jobs:
               cd 09_Infrastructure/challenge/deploy
               # Back up the review queue first: a rollback restores code, never the state volume.
               # The copies hold researchers' questions: owner-only, and kept 30 days (retention is the DPO's call).
-              umask 077 && mkdir -p -m 700 /srv/research-digest/backup
+              # docker cp would keep the container file's mode (world-readable) whatever the umask, so the
+              # copy is streamed into a file the shell creates, and the modes are set explicitly.
+              umask 077
+              install -d -m 700 /srv/research-digest/backup && chmod 700 /srv/research-digest/backup
+              BACKUP=/srv/research-digest/backup/memory-\$(date +%F-%H%M).sqlite
               docker compose exec -T app python -c \"import sqlite3; sqlite3.connect('/state/memory.sqlite').backup(sqlite3.connect('/tmp/memory.sqlite'))\" \
-                && docker compose cp app:/tmp/memory.sqlite /srv/research-digest/backup/memory-\$(date +%F-%H%M).sqlite \
+                && docker compose exec -T app cat /tmp/memory.sqlite > \$BACKUP \
                 && docker compose exec -T app rm -f /tmp/memory.sqlite \
-                || echo 'no running app to back up (first deploy)'
+                || { rm -f \$BACKUP; echo 'no running app to back up (first deploy)'; }
+              chmod 600 /srv/research-digest/backup/memory-*.sqlite 2>/dev/null || true
               find /srv/research-digest/backup -name 'memory-*.sqlite' -mtime +30 -delete
               IMAGE_TAG=${TAG#v} docker compose up -d --build --wait --wait-timeout 180
               # Warm-up: the first question loads the models (58 s measured); pay it here, not a researcher.

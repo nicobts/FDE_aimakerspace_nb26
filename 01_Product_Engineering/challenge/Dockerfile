@@ -25,7 +25,9 @@ COPY frontend/ ./frontend/
 COPY guardrails/ ./guardrails/
 
 # Don't run as root. Your security review will ask about this.
-RUN useradd --create-home appuser
+# /state holds memory.sqlite (the review queue): a fresh named volume copies this directory's owner,
+# so without the chown it belongs to root and the app silently remembers nothing.
+RUN useradd --create-home appuser && mkdir -p /state && chown appuser:appuser /state
 USER appuser
 
 # The classifier rung's embedding model (about 90 MB), fetched at build time so the first request

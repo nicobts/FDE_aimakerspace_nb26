@@ -1,0 +1,67 @@
+# Session 17's deploy.yml, adapted: no registry and no cluster. The image is built on the VM from the
+# tagged commit, as in the Week 1 plan. Copy to .github/workflows/ when the customer approves CI access.
+#
+# Repository secrets: GCP_WORKLOAD_IDENTITY_PROVIDER, GCP_DEPLOY_SA, GCP_PROJECT, VM_NAME, VM_ZONE,
+#                     APP_HOST, AUTH_MIDDLEWARE, OPENROUTER_API_KEY. None of them is committed.
+
+name: deploy
+
+on:
+  push:
+    tags: ['v*']          # deploy a tag, never every commit
+  workflow_dispatch:
+    inputs:
+      tag: { description: "Tag to (re)deploy, e.g. v1.0.0: also the rollback", required: true }
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --frozen
+      # Unit tests only. The Week 4 eval needs the corpus and a local guardrail model, neither of which
+      # is on a hosted runner, so it runs before tagging, by hand: compare() must not say REGRESSION.
+      - run: uv run python -m pytest -q
+
+  deploy:
+    needs: test
+    runs-on: ubuntu-latest
+    environment: production        # a required reviewer approves here: the customer's sign-off
+    permissions:
+      id-token: write              # workload identity federation: no service-account key in GitHub
+      contents: read
+    env:
+      TAG: ${{ inputs.tag || github.ref_name }}
+    steps:
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ secrets.GCP_DEPLOY_SA }}
+      - uses: google-github-actions/setup-gcloud@v2
+
+      - name: Write .env on the VM (mode 600, never in git or in the image)
+        run: |
+          printf 'OPENROUTER_API_KEY=%s\nAPP_HOST=%s\nAUTH_MIDDLEWARE=%s\n' \
+            "${{ secrets.OPENROUTER_API_KEY }}" "${{ secrets.APP_HOST }}" "${{ secrets.AUTH_MIDDLEWARE }}" \
+          | gcloud compute ssh "${{ secrets.VM_NAME }}" --zone "${{ secrets.VM_ZONE }}" \
+              --project "${{ secrets.GCP_PROJECT }}" --tunnel-through-iap \
+              --command 'umask 077 && cat > /srv/research-digest/repo/09_Infrastructure/challenge/deploy/.env'
+
+      - name: Build and start the tagged release on the VM
+        run: |
+          gcloud compute ssh "${{ secrets.VM_NAME }}" --zone "${{ secrets.VM_ZONE }}" \
+            --project "${{ secrets.GCP_PROJECT }}" --tunnel-through-iap --command "
+              set -e
+              cd /srv/research-digest/repo
+              git fetch --tags --quiet && git checkout --quiet $TAG
+              cd 09_Infrastructure/challenge/deploy
+              # Back up the review queue first: a rollback restores code, never the state volume.
+              mkdir -p /srv/research-digest/backup
+              docker compose exec -T app python -c \"import sqlite3; sqlite3.connect('/state/memory.sqlite').backup(sqlite3.connect('/tmp/memory.sqlite'))\" \
+                && docker compose cp app:/tmp/memory.sqlite /srv/research-digest/backup/memory-\$(date +%F-%H%M).sqlite \
+                || echo 'no running app to back up (first deploy)'
+              IMAGE_TAG=${TAG#v} docker compose up -d --build --wait --wait-timeout 180
+              # Warm-up: the first question loads the models (58 s measured); pay it here, not a researcher.
+              docker compose exec -T app python - < warmup.py
+              docker compose ps"

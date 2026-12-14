@@ -1,0 +1,75 @@
+# Session 17's k8s.yaml, adapted to the real target: one GCP VM, Docker Compose, Traefik in front,
+# a Google SSO auth proxy in front of Traefik's router. 5 to 10 users do not need a cluster.
+#
+# On the VM, from this directory:
+#   IMAGE_TAG=1.0.0 docker compose up -d --build
+#
+# Placeholders, never committed with real values: APP_HOST, TRAEFIK_NETWORK, AUTH_MIDDLEWARE.
+# Secrets come from .env next to this file (written by the deploy job, mode 600, never in git).
+
+name: research-digest
+
+services:
+  app:
+    build:
+      context: ../../../01_Product_Engineering/challenge
+    image: research-digest:${IMAGE_TAG:?set IMAGE_TAG to the release, never latest}
+    restart: unless-stopped
+
+    # No "ports:". The app is reachable only through Traefik, and Traefik only after the auth proxy.
+    # A published port would let anyone on the VM's network skip SSO.
+    networks: [edge]
+
+    env_file: .env
+    environment:
+      CORPUS_DIR: /data
+      MEMORY_DB: /state/memory.sqlite
+      # docker's env_file does not expand ${...}: .env's EMBED_API_KEY=${OPENROUTER_API_KEY} would arrive
+      # as that literal text and every question would fail with 401. Compose interpolation does expand it.
+      EMBED_API_KEY: ${OPENROUTER_API_KEY:?OPENROUTER_API_KEY missing from .env}
+
+    volumes:
+      - ${CORPUS_PATH:-/srv/research-digest/corpus}:/data:ro   # the paper index, copied once, not in git
+      - state:/state                                           # memory.sqlite: the review queue survives a redeploy
+
+    # The same lock-down as the k8s pod, measured to work: read-only root, no capabilities, non-root.
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+    # Measured on the laptop: 290 MB idle, 630 MB peak, CPU bursts on several cores while the classifier runs.
+    mem_limit: 1g
+    cpus: 2
+
+    healthcheck:
+      # The slim image has no curl.
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:7860/health', timeout=5)"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      # The first question after a start took 58 s (models and corpus loading). The deploy job asks one
+      # warm-up question after the container is healthy, so a researcher never pays that.
+      start_period: 60s
+
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "5" }   # the VM's disk is not a log archive
+
+    labels:
+      traefik.enable: "true"
+      traefik.docker.network: ${TRAEFIK_NETWORK:-edge}
+      traefik.http.routers.research-digest.rule: Host(`${APP_HOST:?set APP_HOST}`)
+      traefik.http.routers.research-digest.entrypoints: websecure
+      traefik.http.routers.research-digest.tls: "true"
+      # The SSO proxy: Traefik asks it before every request; Google IAM decides who gets a yes.
+      traefik.http.routers.research-digest.middlewares: ${AUTH_MIDDLEWARE:?name the auth proxy middleware}
+      traefik.http.services.research-digest.loadbalancer.server.port: "7860"
+
+networks:
+  edge:
+    name: ${TRAEFIK_NETWORK:-edge}
+    external: true   # Traefik's network, created with the stack, not by this app
+
+volumes:
+  state:

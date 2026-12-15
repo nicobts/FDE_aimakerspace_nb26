@@ -43,3 +43,10 @@ def test_startup_refuses_dev_email_in_production():
     with pytest.raises(RuntimeError):
         check_startup(env={"APP_ENV": "production", "DEV_USER_EMAIL": "d@example.com"})
     check_startup(env={"DEV_USER_EMAIL": "d@example.com"})
+
+
+def test_dev_cookie_outside_production_only():
+    # The page stores ?as= in a cookie: the browser then sends it on every call, the Gradio client's too.
+    headers = {"Cookie": "other=1; dev_user_email=marco%40example.com"}
+    assert user_email(headers, env={}) == "marco@example.com"
+    assert user_email(headers, env={"APP_ENV": "production"}) == "unknown"

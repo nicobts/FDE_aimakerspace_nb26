@@ -101,6 +101,7 @@
 <script>
   // ?as=<email> stands in for the SSO email on the laptop; the server ignores it in production.
   const devUser = new URLSearchParams(location.search).get("as");
+  if (devUser) document.cookie = `dev_user_email=${encodeURIComponent(devUser)}; path=/; SameSite=Strict`;
   const extra = devUser ? { "X-Dev-User-Email": devUser } : {};
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));

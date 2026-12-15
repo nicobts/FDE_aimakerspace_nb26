@@ -9,9 +9,12 @@ anyone sign verdicts as a colleague.
 
 import os
 from collections.abc import Mapping
+from http.cookies import SimpleCookie
+from urllib.parse import unquote
 
 UNKNOWN = "unknown"
 DEV_HEADER = "X-Dev-User-Email"
+DEV_COOKIE = "dev_user_email"
 # IAP prefixes the address with the identity provider; oauth2-proxy sends it bare.
 _IAP_PREFIX = "accounts.google.com:"
 
@@ -23,6 +26,15 @@ def _production(env: Mapping[str, str]) -> bool:
 def _header(headers: Mapping[str, str], name: str) -> str:
     wanted = name.lower()
     return next((value for key, value in headers.items() if key.lower() == wanted), "")
+
+
+def _cookie(headers: Mapping[str, str], name: str) -> str:
+    jar = SimpleCookie()
+    try:
+        jar.load(_header(headers, "Cookie"))
+    except Exception:  # noqa: BLE001 -- a malformed cookie header just means no stand-in
+        return ""
+    return unquote(jar[name].value) if name in jar else ""
 
 
 def _clean(value: str) -> str:
@@ -37,7 +49,8 @@ def user_email(headers: Mapping[str, str], *, env: Mapping[str, str] = os.enviro
     """The asking user's email, lowercased, or "unknown"."""
     email = _clean(_header(headers, env.get("USER_EMAIL_HEADER", "X-Forwarded-Email")))
     if not email and not _production(env):
-        email = _clean(_header(headers, DEV_HEADER)) or _clean(env.get("DEV_USER_EMAIL", ""))
+        email = (_clean(_header(headers, DEV_HEADER)) or _clean(_cookie(headers, DEV_COOKIE))
+                 or _clean(env.get("DEV_USER_EMAIL", "")))
     return email or UNKNOWN
 
 

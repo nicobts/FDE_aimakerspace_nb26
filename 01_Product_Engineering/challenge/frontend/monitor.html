@@ -109,8 +109,11 @@
   const day = (ts) => (ts || "").slice(0, 10);
   const secs = (ms) => (ms == null ? "–" : (ms / 1000).toFixed(1) + " s");
 
+  // location.origin never carries user:password@, which fetch refuses in a URL; relative paths would.
+  const api = (path) => new URL(path, location.origin);
+
   async function get(path) {
-    const r = await fetch(path, { headers: extra });
+    const r = await fetch(api(path), { headers: extra });
     if (!r.ok) throw new Error(path + " " + r.status);
     return r.json();
   }
@@ -122,7 +125,7 @@
   }
 
   async function verdict(flagId, verdict, paper, note) {
-    const r = await fetch("/monitor/api/verdict", {
+    const r = await fetch(api("/monitor/api/verdict"), {
       method: "POST", headers: { "Content-Type": "application/json", ...extra },
       body: JSON.stringify({ flag_id: flagId, verdict, paper, note }),
     });

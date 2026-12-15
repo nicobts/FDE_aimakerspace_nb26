@@ -110,6 +110,19 @@ class ReviewMemory:
         with closing(self._connect()) as db:
             return [dict(r) for r in db.execute("SELECT * FROM verdicts WHERE paper = ? ORDER BY id", (paper,))]
 
+    def poisoned_papers(self) -> set[str]:
+        """Papers retrieval must skip. Decided by the verdict alone; the note is never read here."""
+        with closing(self._connect()) as db:
+            return {r[0] for r in db.execute("SELECT paper FROM verdicts WHERE superseded_at IS NULL AND verdict = 'poisoned'")}
+
+    def live_verdicts(self) -> list[dict]:
+        """Every paper a reviewer currently distrusts, newest first: the monitor's Live verdicts panel,
+        where a poisoned paper (which can never reach the queue again) gets approved back."""
+        with closing(self._connect()) as db:
+            rows = db.execute("""SELECT paper, verdict, note, reviewer, created_at, flag_id FROM verdicts
+                                 WHERE superseded_at IS NULL AND verdict != 'approved' ORDER BY id DESC""").fetchall()
+        return [dict(r) for r in rows]
+
     def search_notes(self, query: str, *, limit: int = 5) -> list[dict]:
         """Live verdicts whose note shares a word with the query, best first. Each term is quoted
         because FTS5 reads punctuation and words like NOT as query syntax."""

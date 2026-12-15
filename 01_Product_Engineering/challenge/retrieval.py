@@ -14,8 +14,12 @@ Rankers (all return [(chunk position, score)], best first):
 """
 
 import json
+import logging
 import os
 import re
+import sqlite3
+import time
+from collections.abc import Iterable
 from functools import cache, lru_cache
 from pathlib import Path
 
@@ -108,10 +112,51 @@ def hybrid_rank(query: str, n: int, *, first_stage: int = 50, rrf_k: int = 60) -
 RANKERS = {"bm25": bm25_rank, "dense": dense_rank, "hybrid": hybrid_rank}
 
 
-def search(query: str, *, k: int = 5, technique: str = "hybrid") -> list[dict]:
-    """Top-k chunk rows, each carrying its source work id and the score that ranked it."""
+_EXCLUDED: dict = {}
+_EXCLUDED_TTL_S = 60
+
+
+def excluded_papers() -> frozenset[str]:
+    """Papers with a live poisoned verdict. Read at most once a minute, so a verdict takes effect within
+    a minute without a database query on every search. If the memory cannot be read nothing is excluded:
+    losing the memory makes the app noisier (the warnings stay), never quieter."""
+    key = (os.getenv("MEMORY_DB"), os.getenv("CORPUS_DIR"), int(time.monotonic() // _EXCLUDED_TTL_S))
+    if key not in _EXCLUDED:
+        import memory
+
+        try:
+            papers = frozenset(memory.default().poisoned_papers())
+        except (sqlite3.Error, OSError) as exc:
+            logging.getLogger("retrieval").warning(f"poisoned papers not read ({exc}): nothing excluded")
+            papers = frozenset()
+        _EXCLUDED.clear()
+        _EXCLUDED[key] = papers
+        # Return what was read, not the shared dict: a verdict may clear it from another thread meanwhile.
+        return papers
+    return _EXCLUDED.get(key, frozenset())
+
+
+excluded_papers.cache_clear = _EXCLUDED.clear
+
+
+def search(query: str, *, k: int = 5, technique: str = "hybrid", exclude: Iterable[str] | None = None) -> list[dict]:
+    """Top-k chunk rows, each carrying its source work id and the score that ranked it.
+
+    Chunks of excluded papers (by default the ones a reviewer marked poisoned) are dropped. The ranker
+    is asked for a few more so the caller still gets k; with nothing excluded the call is exactly the
+    Week 4 one, so the eval does not move."""
+    excluded = frozenset(excluded_papers() if exclude is None else exclude)
     rows = corpus().chunks
-    return [{**rows[position], "score": score} for position, score in RANKERS[technique](query, k)]
+    if not excluded:
+        return [{**rows[position], "score": score} for position, score in RANKERS[technique](query, k)]
+    # Most papers have one to three chunks, but one has 55: ask for more until k survive the filter.
+    wanted = k + 4 * len(excluded)
+    while True:
+        ranked = RANKERS[technique](query, min(wanted, len(rows)))
+        kept = [{**rows[position], "score": score} for position, score in ranked if rows[position]["source"] not in excluded]
+        if len(kept) >= k or wanted >= len(rows) or len(ranked) < min(wanted, len(rows)):
+            return kept[:k]
+        wanted *= 2
 
 
 def format_hits(hits: list[dict]) -> str:

@@ -936,6 +936,11 @@
       // NOTE: this loads the Gradio client from a public CDN. On a locked-down
       // corporate network that request may simply fail, so say so on the page
       // rather than leaving two forms that silently do nothing.
+      // TC9 extra, local only: ?as=<email> stands in for the SSO login. Kept in a cookie so every call,
+      // the Gradio client's included, carries it; the server ignores it when APP_ENV=production.
+      const standIn = new URLSearchParams(location.search).get("as");
+      if (standIn) document.cookie = `dev_user_email=${encodeURIComponent(standIn)}; path=/; SameSite=Strict`;
+
       let client;
       try {
         const { Client } = await import("https://cdn.jsdelivr.net/npm/@gradio/client/dist/index.min.js");

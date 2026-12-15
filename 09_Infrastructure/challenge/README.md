@@ -131,3 +131,36 @@ paid for.
 **"Everything is 'it depends'."** Push for a worked example: *"what did the last
 team who deployed something like this actually do?"* People find a concrete
 question much easier to answer.
+
+---
+
+## EXTRA: monitoring and tracing (beyond the brief)
+
+Not required by TC9. It answers the question a platform team asks right after "where does it run?": how will you know what it is doing?
+
+- **`/monitor`**, a password-protected page inside the app. It shows:
+  - status and the last 24 hours by outcome;
+  - every question with the user's email and a link to its trace;
+  - the review queue, where reviewers approve, mark wrong or mark poisoned, with a note;
+  - live verdicts, errors and the log tail.
+- **Phoenix**, in its own container: one trace per request, with the embedding and model calls, tokens and cost. Withheld answers are stripped from traces.
+- **Verdicts change retrieval, never the prompt:** a poisoned paper leaves search until someone approves it back. A retrieval-only check shows that nothing else moves.
+
+Run it on a laptop, from `09_Infrastructure/challenge/deploy/`:
+
+```bash
+export MONITOR_PASSWORD=<any value>
+docker compose --env-file ../../../01_Product_Engineering/challenge/.env -f compose.local.yaml up -d --build --wait
+python seed_demo.py            # five sample questions as two researchers
+```
+
+- App: <http://localhost:7860/?as=carla@example.com>
+- Monitor: <http://localhost:7860/monitor>
+- Phoenix: <http://localhost:6006>
+
+What was measured, what production still needs (the SSO header check, Phoenix sizing), retention, and the growth path (a separate admin monitoring container, then Grafana/Loki): [`use_case/deployment.md`, Monitoring](../../use_case/deployment.md#monitoring-tc9-extra-built-and-tested-on-the-laptop-2026-12-15-not-deployed-yet).
+Design and plan: [`docs/superpowers/specs/2026-12-15-monitoring-phoenix-design.md`](../../docs/superpowers/specs/2026-12-15-monitoring-phoenix-design.md).
+
+### Post (short)
+
+> **TC9 EXTRA: monitoring and tracing for the coffee research assistant.** Next to the required deployment work, I added a password-protected `/monitor` page and Phoenix tracing, running locally as two containers. The page shows who asked what, as the user's email; the outcome; errors; the log tail; and a review queue. Each question links to its Phoenix trace, with the embedding and model calls, tokens and cost. Phoenix showed that the slow answers were the embedding provider, not the app. Reviewers mark a paper approved, wrong or poisoned, with a note. A poisoned paper leaves retrieval until someone approves it back, and the verdict never goes into the prompt. A retrieval-only check over the 18 golden questions shows nothing else moves. Withheld answers are stripped from traces and kept out of the logs. SSO and GCP are documented, not deployed: the email comes from the auth proxy's header in production. Grafana or a separate admin container is the documented growth path.

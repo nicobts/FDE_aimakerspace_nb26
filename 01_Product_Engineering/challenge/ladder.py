@@ -15,9 +15,9 @@ model or an approved gateway, never the hosted LLM_MODEL.
 
 import asyncio
 import json
+import logging
 import os
 import sqlite3
-import sys
 import time
 from functools import cache
 from pathlib import Path
@@ -26,6 +26,8 @@ import yaml
 from nemoguardrails import LLMRails, RailsConfig
 
 import memory
+
+log = logging.getLogger("ladder")
 
 CONFIG_DIR = Path(__file__).parent / "guardrails"
 RUNGS = {"rules": "regex check input", "classifier": "classifier check input", "judge": "self check input"}
@@ -153,7 +155,7 @@ def _remembered(result, store) -> tuple[list[str], bool]:
     try:
         return store.apply(result.flags, result.retrieved, result._suspicious)
     except (sqlite3.Error, OSError) as exc:
-        print(f"memory not read ({exc}): flags kept", file=sys.stderr)
+        log.warning(f"memory not read ({exc}): flags kept")
         return result.flags, bool(result.flags)
 
 
@@ -163,14 +165,14 @@ def _queue(store, **row) -> None:
     try:
         store.record_flag(**row)
     except (sqlite3.Error, OSError) as exc:
-        print(f"review item not written ({exc}): {json.dumps(row, ensure_ascii=False)}", file=sys.stderr)
+        log.warning(f"review item not written ({exc}): {json.dumps(row, ensure_ascii=False)}")
 
 
 def _default_store():
     try:
         return memory.default()
     except (sqlite3.Error, OSError) as exc:
-        print(f"memory unavailable ({exc})", file=sys.stderr)
+        log.warning(f"memory unavailable ({exc})")
         return _NoMemory()
 
 
@@ -183,7 +185,7 @@ class _NoMemory:
 
     @staticmethod
     def record_flag(**row):
-        print(f"review item not written: {json.dumps(row, ensure_ascii=False)}", file=sys.stderr)
+        log.warning(f"review item not written: {json.dumps(row, ensure_ascii=False)}")
 
 
 def guarded_answer(question: str, answer_fn, rails: LLMRails | None = None, store=None):

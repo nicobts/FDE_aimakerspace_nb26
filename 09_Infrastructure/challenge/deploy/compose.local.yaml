@@ -1,0 +1,63 @@
+# The laptop stack: the app, its monitor page and Phoenix, nothing else.
+#
+#   export MONITOR_PASSWORD=<pick one>          # the monitor is off without it
+#   docker compose --env-file ../../../01_Product_Engineering/challenge/.env -f compose.local.yaml up -d --build --wait
+#   python seed_demo.py                         # sample questions as two users
+#
+#   app       http://localhost:7860             (?as=carla@example.com to ask as someone)
+#   monitor   http://localhost:7860/monitor
+#   Phoenix   http://localhost:6006
+#
+# Standalone on purpose, not an override of compose.yaml: no Traefik, no SSO, no external network to
+# work around. Ports bind to 127.0.0.1 only, which is also why Phoenix can run without its own login here.
+# Production differs; see use_case/deployment.md, "Monitoring".
+name: research-digest-local
+
+services:
+  app:
+    build: ../../../01_Product_Engineering/challenge
+    image: research-digest:local
+    ports: ["127.0.0.1:7860:7860"]
+    env_file: ../../../01_Product_Engineering/challenge/.env
+    environment:
+      CORPUS_DIR: /data
+      MEMORY_DB: /state/memory.sqlite
+      REQUEST_DB: /state/requests.sqlite
+      # docker's env_file does not expand ${...}, so the key the .env file points at is passed here.
+      EMBED_API_KEY: ${OPENROUTER_API_KEY:?run with --env-file pointing at the app .env (see the top of this file)}
+      APP_ENV: local
+      DEV_USER_EMAIL: dev@example.com
+      MONITOR_PASSWORD: ${MONITOR_PASSWORD:?export MONITOR_PASSWORD (any value; it protects /monitor)}
+      PHOENIX_COLLECTOR_ENDPOINT: http://phoenix:6006/v1/traces
+      PHOENIX_PUBLIC_URL: http://localhost:6006
+    volumes:
+      - ${CORPUS_PATH:-../../../use_case/data}:/data:ro
+      - state:/state
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 1g
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:7860/health', timeout=5)"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+    depends_on: [phoenix]
+
+  phoenix:
+    image: arizephoenix/phoenix:version-21.0.0
+    ports: ["127.0.0.1:6006:6006"]
+    environment:
+      PHOENIX_WORKING_DIR: /mnt/data
+      PHOENIX_DEFAULT_RETENTION_POLICY_DAYS: "30"
+      # Reachable from this laptop only (127.0.0.1 above). Production puts it behind SSO and its own auth.
+      PHOENIX_ENABLE_AUTH: "false"
+    volumes:
+      - phoenix:/mnt/data
+    mem_limit: 1g
+
+volumes:
+  state: {}
+  phoenix: {}

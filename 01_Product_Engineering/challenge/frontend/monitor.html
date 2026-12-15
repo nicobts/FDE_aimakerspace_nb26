@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Research digest monitor</title>
+  <!-- No CDN on purpose: the monitor must work on a network that blocks public hosts. -->
+  <style>
+    :root { --ink: #1f1d1a; --muted: #6b655c; --line: #e4ded3; --bg: #faf8f4; --ok: #2f7d4f; --warn: #a86512; --bad: #b3362c; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: var(--bg); }
+    header { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; padding: 1rem 1.5rem; border-bottom: 1px solid var(--line); background: #fff; position: sticky; top: 0; }
+    h1 { font-size: 1.15rem; margin: 0; }
+    h2 { font-size: .95rem; margin: 0 0 .6rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+    main { padding: 1rem 1.5rem 3rem; display: grid; gap: 1.25rem; max-width: 1200px; }
+    section { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 1rem; }
+    .status { color: var(--muted); }
+    .dot { display: inline-block; width: .6rem; height: .6rem; border-radius: 50%; background: var(--ok); margin-right: .35rem; }
+    .dot.down { background: var(--bad); }
+    .counters { display: flex; flex-wrap: wrap; gap: 1.5rem; }
+    .counter b { display: block; font-size: 1.4rem; font-variant-numeric: tabular-nums; }
+    .counter span { color: var(--muted); }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { text-align: left; padding: .4rem .5rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+    th { font-weight: 600; color: var(--muted); font-size: .85rem; }
+    td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .q { max-width: 28rem; }
+    .pill { padding: .05rem .45rem; border-radius: 999px; font-size: .8rem; border: 1px solid currentColor; white-space: nowrap; }
+    .answered { color: var(--ok); } .declined, .refused { color: var(--muted); } .flagged { color: var(--warn); }
+    .withheld, .error { color: var(--bad); }
+    .filters { display: flex; gap: .75rem; margin-bottom: .6rem; }
+    select, input, textarea, button { font: inherit; }
+    .item { border-top: 1px solid var(--line); padding: .75rem 0; }
+    .item:first-of-type { border-top: 0; }
+    .paper { display: grid; grid-template-columns: 9rem 1fr; gap: .5rem; align-items: start; margin-top: .5rem; }
+    .actions { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; }
+    .actions input { flex: 1 1 16rem; padding: .3rem .45rem; border: 1px solid var(--line); border-radius: 4px; }
+    button { padding: .3rem .7rem; border: 1px solid var(--line); border-radius: 4px; background: #fff; cursor: pointer; }
+    button:hover { border-color: var(--ink); }
+    button.approve { color: var(--ok); } button.wrong { color: var(--warn); } button.poisoned { color: var(--bad); }
+    .flags { color: var(--warn); margin: .25rem 0 0; padding-left: 1.1rem; }
+    .history { color: var(--muted); font-size: .85rem; }
+    pre { margin: 0; max-height: 22rem; overflow: auto; font: 12px/1.5 ui-monospace, Consolas, monospace; white-space: pre-wrap; }
+    .lvl-WARNING { color: var(--warn); } .lvl-ERROR, .lvl-CRITICAL { color: var(--bad); }
+    .empty { color: var(--muted); }
+    .who { color: var(--muted); font-size: .85rem; }
+    #toast { position: fixed; bottom: 1rem; right: 1rem; background: var(--ink); color: #fff; padding: .5rem .8rem; border-radius: 6px; display: none; }
+  </style>
+</head>
+<body>
+<header>
+  <h1>Research digest monitor</h1>
+  <div class="status" id="status">loading…</div>
+</header>
+<main>
+  <section>
+    <h2>Last 24 hours</h2>
+    <div class="counters" id="counters"></div>
+  </section>
+
+  <section>
+    <h2>Recent questions</h2>
+    <div class="filters">
+      <label>User <select id="f-email"><option value="">everyone</option></select></label>
+      <label>Outcome <select id="f-outcome">
+        <option value="">all</option><option>answered</option><option>declined</option><option>flagged</option>
+        <option>withheld</option><option>refused</option><option>error</option></select></label>
+    </div>
+    <table>
+      <thead><tr><th>Time</th><th>User</th><th>Question</th><th>Outcome</th><th>Latency</th><th>Sources</th><th></th></tr></thead>
+      <tbody id="requests"></tbody>
+    </table>
+  </section>
+
+  <section>
+    <h2>Review queue <span id="queue-count"></span></h2>
+    <div class="who" id="who"></div>
+    <div id="queue"></div>
+  </section>
+
+  <section>
+    <h2>Live verdicts</h2>
+    <p class="who">Papers a reviewer distrusts. Poisoned papers are left out of every search; approve one to put it back.</p>
+    <table>
+      <thead><tr><th>Paper</th><th>Verdict</th><th>Note</th><th>Reviewer</th><th>Date</th><th></th></tr></thead>
+      <tbody id="verdicts"></tbody>
+    </table>
+  </section>
+
+  <section>
+    <h2>Errors</h2>
+    <pre id="errors"></pre>
+  </section>
+
+  <section>
+    <h2>Log tail</h2>
+    <pre id="logs"></pre>
+  </section>
+</main>
+<div id="toast" role="status"></div>
+<script>
+  // ?as=<email> stands in for the SSO email on the laptop; the server ignores it in production.
+  const devUser = new URLSearchParams(location.search).get("as");
+  if (devUser) document.cookie = `dev_user_email=${encodeURIComponent(devUser)}; path=/; SameSite=Strict`;
+  const extra = devUser ? { "X-Dev-User-Email": devUser } : {};
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const time = (ts) => new Date(ts).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  const day = (ts) => (ts || "").slice(0, 10);
+  const secs = (ms) => (ms == null ? "–" : (ms / 1000).toFixed(1) + " s");
+
+  // location.origin never carries user:password@, which fetch refuses in a URL; relative paths would.
+  const api = (path) => new URL(path, location.origin);
+
+  async function get(path) {
+    const r = await fetch(api(path), { headers: extra });
+    if (!r.ok) throw new Error(path + " " + r.status);
+    return r.json();
+  }
+
+  function toast(text) {
+    const t = $("toast");
+    t.textContent = text; t.style.display = "block";
+    setTimeout(() => (t.style.display = "none"), 3000);
+  }
+
+  async function verdict(flagId, verdict, paper, note) {
+    const r = await fetch(api("/monitor/api/verdict"), {
+      method: "POST", headers: { "Content-Type": "application/json", ...extra },
+      body: JSON.stringify({ flag_id: flagId, verdict, paper, note }),
+    });
+    const body = await r.json().catch(() => ({}));
+    toast(r.ok ? `${verdict}: ${paper || "flag " + flagId}` : `Not saved: ${body.detail || r.status}`);
+    if (r.ok) $("queue").innerHTML = "";  // the verdict is saved: drop the typed notes and redraw
+    refresh();
+  }
+
+  function renderStatus(s) {
+    const up = s.uptime_s < 3600 ? Math.round(s.uptime_s / 60) + " min" : (s.uptime_s / 3600).toFixed(1) + " h";
+    $("status").innerHTML = `<span class="dot"></span>${esc(s.status.toUpperCase())} · model: ${esc(s.model)} · v${esc(s.version)} · up ${up} · <a href="${esc(s.phoenix_url)}" target="_blank" rel="noopener">Phoenix ↗</a>`;
+    const m = s.summary;
+    const items = [["questions", m.total], ["answered", m.answered], ["declined", m.declined], ["flagged", m.flagged],
+                   ["withheld", m.withheld], ["refused", m.refused], ["errors", m.error], ["p95", secs(m.p95_ms)]];
+    $("counters").innerHTML = items.map(([k, v]) => `<div class="counter"><b>${esc(v)}</b><span>${k}</span></div>`).join("");
+  }
+
+  function renderRequests(body) {
+    const select = $("f-email"), chosen = select.value;
+    select.innerHTML = `<option value="">everyone</option>` + body.emails.map((e) => `<option${e === chosen ? " selected" : ""}>${esc(e)}</option>`).join("");
+    $("requests").innerHTML = body.rows.length ? body.rows.map((r) => `
+      <tr><td class="num">${time(r.ts)}</td><td>${esc(r.email)}</td><td class="q">${esc(r.question)}${r.error ? `<div class="error">${esc(r.error)}</div>` : ""}</td>
+      <td><span class="pill ${esc(r.outcome)}">${esc(r.outcome)}</span></td><td class="num">${secs(r.latency_ms)}</td>
+      <td>${r.sources.length || ""}</td><td>${r.trace_id ? `<a href="${esc(r.trace_url)}" target="_blank" rel="noopener">trace ↗</a>` : ""}</td></tr>`).join("")
+      : `<tr><td colspan="7" class="empty">No questions yet.</td></tr>`;
+  }
+
+  function historyLine(rows) {
+    if (!rows || !rows.length) return "no verdict yet";
+    const last = rows[rows.length - 1];
+    return `last: ${esc(last.verdict)} by ${esc(last.reviewer || "?")} on ${day(last.created_at)}${last.note ? " · " + esc(last.note) : ""}`;
+  }
+
+  function renderQueue(items, force) {
+    $("queue-count").textContent = `(${items.length} open)`;
+    // A reviewer halfway through a note must not lose it to the 15-second refresh.
+    const typing = [...$("queue").querySelectorAll("input")].some((i) => i === document.activeElement || i.value);
+    if (typing && !force) return;
+    $("queue").innerHTML = items.length ? items.map((f) => `
+      <div class="item" data-flag="${f.id}">
+        <div><b>${esc(f.question)}</b> <span class="who">· ${day(f.ts)} · seen ${f.seen}×${f.withheld ? " · answer withheld" : ""}</span></div>
+        <ul class="flags">${f.flags.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
+        ${f.retrieved.map((p) => `
+          <div class="paper"><code>${esc(p)}</code>
+            <div><div class="history">${historyLine(f.history[p])}</div>
+              <div class="actions"><input placeholder="Note for colleagues (never shown to the model)" maxlength="1000" data-note="${esc(p)}">
+                <button class="approve" data-v="approved" data-p="${esc(p)}">Approve</button>
+                <button class="wrong" data-v="wrong" data-p="${esc(p)}">Wrong</button>
+                <button class="poisoned" data-v="poisoned" data-p="${esc(p)}">Poisoned</button></div></div></div>`).join("")}
+        <div class="actions" style="margin-top:.5rem"><button data-v="approved" data-p="">Close without a paper verdict</button></div>
+      </div>`).join("") : `<p class="empty">Nothing to review.</p>`;
+  }
+
+  function renderVerdicts(rows) {
+    $("verdicts").innerHTML = rows.length ? rows.map((v) => `
+      <tr><td><code>${esc(v.paper)}</code></td><td><span class="pill ${v.verdict === "poisoned" ? "error" : "flagged"}">${esc(v.verdict)}</span></td>
+      <td>${esc(v.note)}</td><td>${esc(v.reviewer)}</td><td class="num">${day(v.created_at)}</td>
+      <td><button class="approve" data-reapprove="${esc(v.paper)}" data-flag="${v.flag_id}">Approve (re-include)</button></td></tr>`).join("")
+      : `<tr><td colspan="6" class="empty">No distrusted papers.</td></tr>`;
+  }
+
+  function renderLines(id, lines) {
+    $(id).innerHTML = lines.length ? lines.map((l) => `<span class="lvl-${esc(l.level)}">${esc(l.ts.slice(11, 19))} ${esc(l.level.padEnd(7))} ${esc(l.logger)}: ${esc(l.message)}</span>`).join("\n")
+      : `<span class="empty">Nothing here.</span>`;
+  }
+
+  async function refresh() {
+    const q = new URLSearchParams({ email: $("f-email").value, outcome: $("f-outcome").value });
+    try {
+      const [status, requests, queue, verdicts, errors, logs] = await Promise.all([
+        get("/monitor/api/status"), get("/monitor/api/requests?" + q), get("/monitor/api/queue"),
+        get("/monitor/api/verdicts"), get("/monitor/api/logs?errors=1"), get("/monitor/api/logs")]);
+      renderStatus(status); renderRequests(requests); renderQueue(queue); renderVerdicts(verdicts);
+      renderLines("errors", errors); renderLines("logs", logs);
+    } catch (err) {
+      $("status").innerHTML = `<span class="dot down"></span>unreachable (${esc(err.message)})`;
+    }
+  }
+
+  $("who").textContent = devUser ? `Reviewing as ${devUser} (local stand-in)` : "Reviewing as the signed-in user";
+  $("queue").addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-v]");
+    if (!b) return;
+    const item = b.closest(".item"), paper = b.dataset.p;
+    const note = paper ? item.querySelector(`input[data-note="${CSS.escape(paper)}"]`).value : "";
+    verdict(Number(item.dataset.flag), b.dataset.v, paper || null, note);
+  });
+  $("verdicts").addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-reapprove]");
+    if (b) verdict(Number(b.dataset.flag), "approved", b.dataset.reapprove, "re-included from the monitor");
+  });
+  $("f-email").addEventListener("change", refresh);
+  $("f-outcome").addEventListener("change", refresh);
+  refresh();
+  setInterval(refresh, 15000);
+</script>
+</body>
+</html>

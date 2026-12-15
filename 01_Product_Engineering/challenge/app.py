@@ -235,6 +235,12 @@ def _ask_agent(question: str, k: int) -> str:
 # Defining a route at "/" replaces Gradio's default UI with ours.
 
 
+# TC9 extra: the monitor page and its JSON API, off unless MONITOR_PASSWORD is set.
+import monitor  # noqa: E402 -- after the endpoints, so its routes come after the API's
+
+monitor.mount(app, version=VERSION, model=lambda: os.getenv("LLM_MODEL", "gpt-4.1-mini"))
+
+
 @app.get("/", response_class=HTMLResponse)
 def homepage() -> str:
     return FRONTEND.read_text(encoding="utf-8")

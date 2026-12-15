@@ -27,6 +27,7 @@ OUTCOME = "research_digest.outcome"
 _CONTENT = ("input.value", "output.value")
 _CONTENT_PREFIXES = ("llm.input_messages", "llm.output_messages")
 _HOLD_S = 300
+SAFE_OUTCOMES = ("answered", "declined", "flagged", "refused")
 
 _tracer: trace.Tracer | None = None
 _provider = None
@@ -65,9 +66,11 @@ class RedactWithheld(SpanProcessor):
             else:
                 self._held.setdefault(trace_id, []).append((now, span))
         if ready:
-            withheld = ROOT_MARK in span.attributes and span.attributes.get(OUTCOME) == "withheld"
+            # Fail closed: only outcomes known to be safe keep the text. An error or an abandoned stream may
+            # have been on its way to being withheld.
+            strip = ROOT_MARK in span.attributes and span.attributes.get(OUTCOME) not in SAFE_OUTCOMES
             for s in ready:
-                if withheld and s is not span:
+                if strip and s is not span:
                     _strip(s)
                 self.inner.on_end(s)
         for s in stale:

@@ -78,3 +78,16 @@ def test_dead_collector_does_not_raise(monkeypatch):
         root.finish(outcome="answered", output="x")
     tracing._provider.force_flush(timeout_millis=2000)
     tracing._provider.shutdown()
+
+
+@pytest.mark.parametrize("outcome", ["error", None])
+def test_error_or_unknown_outcome_strips_content_too(exported, outcome):
+    # Fail closed: a request that errored, or a stream the client abandoned, may have been about to be
+    # withheld, so only outcomes known to be safe keep the model's text.
+    with tracing.request_span("ask_research_corpus", email="a@example.com", question="q") as root:
+        with tracing._tracer.start_as_current_span("litellm") as child:
+            child.set_attribute("output.value", "maybe secret")
+        if outcome:
+            root.finish(outcome=outcome, output="x")
+    spans = {s.name: s for s in exported.get_finished_spans()}
+    assert "output.value" not in spans["litellm"].attributes

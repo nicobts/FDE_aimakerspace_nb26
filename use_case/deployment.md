@@ -20,3 +20,59 @@ GCP VM, behind Traefik and a Google SSO auth proxy. Manifests: [`09_Infrastructu
   every question failed with 401. `compose.yaml` now sets `EMBED_API_KEY` by Compose interpolation.
 - A new volume at `/state` belonged to root while the app runs as a non-root user, so the memory silently did
   not open ("memory unavailable") and answers kept working. The Dockerfile now creates `/state` owned by the app user.
+
+## Monitoring (TC9 extra, built and tested on the laptop 2026-12-15; not deployed yet)
+
+**What runs.** `09_Infrastructure/challenge/deploy/compose.local.yaml` starts the app and Phoenix together.
+
+- **`/monitor`**, inside the app and behind a password (`MONITOR_PASSWORD`; the page does not exist without it). It shows:
+  - status, model and version;
+  - the last 24 hours: questions by outcome, and p95 latency;
+  - recent questions per user, with a link to each trace;
+  - the review queue, with Approve / Wrong / Poisoned buttons and a note;
+  - the live verdicts, where a poisoned paper is approved back in;
+  - errors and the last 500 log lines.
+- **Request log** in `/state/requests.sqlite`: who asked, what, the outcome (answered, declined, flagged, withheld, refused, error), latency, sources and trace id. It is kept apart from the review memory so the log's growth never touches the queue.
+- **Phoenix** (its own container, `arizephoenix/phoenix:version-21.0.0`): one trace per request, with the embedding and model calls inside it. The traces are tagged `user.id` = email and `session.id` = email + day.
+  - When the output rail withholds an answer, its text is stripped from the trace before export, and the same happens for an error or an abandoned stream. Only outcomes known to be safe keep the model's text.
+- **Verdicts teach the app without touching the prompt.**
+  - A *poisoned* verdict removes the paper from retrieval within a minute.
+  - A *wrong* verdict keeps the paper and shows the warning, with the note, to the researcher.
+  - A later *approval* reverses either.
+  - The reviewer is the signed-in email, which closes the Week 7 gap of a typed reviewer name.
+
+**Measured on the laptop (2026-12-15).**
+
+- **Memory:** Phoenix 476 MB, app 296 MB idle.
+- **Retrieval check** (`retrieval_check.py`, 18 golden questions):
+  - with no verdicts, all 18 retrieve exactly what they did before;
+  - with one cited paper poisoned, only q01 changes, and only by losing that paper.
+- **Live loop:** poisoning a paper from the page made the next identical question retrieve without it; approving it from Live verdicts put it back.
+- **Latency:** Phoenix showed straight away that the query-embedding call was taking 24 to 31 s (OpenRouter, qwen3-embedding) while the answer took 4 to 8 s. A direct call outside the app measured 12.5 s and 3.9 s, so the slowness is on the provider's side, not in the app. The TC8 budget measured that stage at 1.3 s p95: watch it.
+- **Cold start:** the first question after a start spends about 55 s outside any traced call, in loading the guardrails. They are not instrumented yet.
+
+**Retention, pending the DPO** (the store holds researchers' emails and questions):
+
+- request log: 90 days, pruned at startup;
+- Phoenix: 30 days (`PHOENIX_DEFAULT_RETENTION_POLICY_DAYS`).
+
+Phoenix receives the raw email by design, because the owner chose email as the identity. If the DPO prefers otherwise, send an HMAC of the email as `user.id` and keep the mapping in the app.
+
+**Before production (documented, not built):**
+
+- **SSO header:**
+  - confirm which proxy runs behind Traefik (oauth2-proxy expected);
+  - its email header must be listed in the forwardAuth middleware's `authResponseHeaders`, so Traefik **overwrites** any copy a browser sends (otherwise anyone can sign verdicts as a colleague);
+  - set `USER_EMAIL_HEADER` to that header (`X-Forwarded-Email` for oauth2-proxy);
+  - set `APP_ENV=production`, which disables the `?as=` and `DEV_USER_EMAIL` stand-ins and refuses to start if `DEV_USER_EMAIL` is set.
+- **Phoenix in production:**
+  - under a path on the app's host (`PHOENIX_HOST_ROOT_PATH=/phoenix`, two Traefik labels, behind the same SSO middleware), so no new DNS record, certificate or SSO redirect is needed;
+  - Phoenix auth on, with a 1 GB memory cap;
+  - the VM needs about 4 GB in total (app, Phoenix, Traefik, the proxy). Its size is not confirmed yet; on 2 GB, Phoenix stays on the laptop.
+- **Changes still to make then:**
+  - Phoenix service and volume in `compose.yaml`;
+  - `MONITOR_PASSWORD` and the Phoenix secret written by `deploy.yml` from GitHub secrets;
+  - `requests.sqlite` added to the pre-deploy backup.
+- **Growth path** (if users or stability demand it):
+  1. A **separate admin monitoring container** that reads the same SQLite files read-only. It survives an app crash, at the cost of one more service to secure.
+  2. **Grafana with Loki** (and Prometheus) when the platform team wants the app in their existing observability stack, for long-term dashboards and alerting. The review actions stay on `/monitor`.

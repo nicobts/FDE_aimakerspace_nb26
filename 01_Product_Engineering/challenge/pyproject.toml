@@ -9,4 +9,6 @@ dependencies = [
     "nemoguardrails>=0.24",
     "numpy>=2.0",          # TC3: cosine over the stored embeddings
     "rank-bm25>=0.2.2",    # TC3: the lexical ranker, same pin as the course week3 group
+    "arize-phoenix-otel>=0.17",                       # TC9 extra: traces to Phoenix
+    "openinference-instrumentation-litellm>=0.1.52",  # TC9 extra: a span per model and embedding call
 ]

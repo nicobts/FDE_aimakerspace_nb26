@@ -23,6 +23,8 @@ GCP VM, behind Traefik and a Google SSO auth proxy. Manifests: [`09_Infrastructu
 
 ## Monitoring (TC9 extra, built and tested on the laptop 2026-12-15; not deployed yet)
 
+How to run it and the short summary: [TC9 EXTRA](../09_Infrastructure/challenge/README.md#extra-monitoring-and-tracing-beyond-the-brief).
+
 **What runs.** `09_Infrastructure/challenge/deploy/compose.local.yaml` starts the app and Phoenix together.
 
 - **`/monitor`**, inside the app and behind a password (`MONITOR_PASSWORD`; the page does not exist without it). It shows:

@@ -134,7 +134,7 @@ question much easier to answer.
 
 ---
 
-## My submission: beyond the brief, monitoring and tracing
+## EXTRA: monitoring and tracing (beyond the brief)
 
 Not required by TC9. It answers the question a platform team asks right after "where does it run?": how will you know what it is doing?
 
@@ -160,3 +160,7 @@ python seed_demo.py            # five sample questions as two researchers
 
 What was measured, what production still needs (the SSO header check, Phoenix sizing), retention, and the growth path (a separate admin monitoring container, then Grafana/Loki): [`use_case/deployment.md`, Monitoring](../../use_case/deployment.md#monitoring-tc9-extra-built-and-tested-on-the-laptop-2026-12-15-not-deployed-yet).
 Design and plan: [`docs/superpowers/specs/2026-12-15-monitoring-phoenix-design.md`](../../docs/superpowers/specs/2026-12-15-monitoring-phoenix-design.md).
+
+### Post (short)
+
+> **TC9 EXTRA: monitoring and tracing for the coffee research assistant.** Next to the required deployment work, I added a password-protected `/monitor` page and Phoenix tracing, running locally as two containers. The page shows who asked what, as the user's email; the outcome; errors; the log tail; and a review queue. Each question links to its Phoenix trace, with the embedding and model calls, tokens and cost. Phoenix showed that the slow answers were the embedding provider, not the app. Reviewers mark a paper approved, wrong or poisoned, with a note. A poisoned paper leaves retrieval until someone approves it back, and the verdict never goes into the prompt. A retrieval-only check over the 18 golden questions shows nothing else moves. Withheld answers are stripped from traces and kept out of the logs. SSO and GCP are documented, not deployed: the email comes from the auth proxy's header in production. Grafana or a separate admin container is the documented growth path.

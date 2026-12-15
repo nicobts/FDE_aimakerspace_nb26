@@ -176,3 +176,5 @@ answers and flags keep working and nothing is remembered.
 -->
 
 <!-- Week 9 -->
+
+Deployment answers: [`deployment.md`](./deployment.md). EXTRA, beyond the brief: monitoring page and Phoenix tracing, see [TC9 EXTRA](../09_Infrastructure/challenge/README.md#extra-monitoring-and-tracing-beyond-the-brief) and [`deployment.md`, Monitoring](./deployment.md#monitoring-tc9-extra-built-and-tested-on-the-laptop-2026-12-15-not-deployed-yet).

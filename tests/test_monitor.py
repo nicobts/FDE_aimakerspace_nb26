@@ -1,6 +1,7 @@
 """TC9 extra: the monitor page. Off without a password, the reviewer is the signed-in user."""
 
 import base64
+import json
 import sys
 from pathlib import Path
 
@@ -30,7 +31,7 @@ def client(monkeypatch, tmp_path):
     monkeypatch.setenv("MEMORY_DB", str(tmp_path / "memory.sqlite"))
     monkeypatch.setenv("REQUEST_DB", str(tmp_path / "requests.sqlite"))
     monkeypatch.setenv("MONITOR_PASSWORD", "s3cret")
-    monkeypatch.delenv("APP_ENV", raising=False)
+    monkeypatch.setenv("APP_ENV", "local")  # the dev stand-ins are opt-in
     monkeypatch.delenv("DEV_USER_EMAIL", raising=False)
     monkeypatch.setattr(monitor, "_phoenix_project_id", lambda: "UHJvamVjdDox")
     app = FastAPI()
@@ -137,3 +138,41 @@ def test_app_mounts_the_monitor(monkeypatch, tmp_path):
 
     module = importlib.reload(module)
     assert TestClient(module.app).get("/monitor/api/status", headers=_auth()).json()["version"] == module.VERSION
+
+
+def test_cross_site_verdict_refused(client):
+    # A page elsewhere can make the browser POST with the cached Basic credentials. Without a JSON content
+    # type (which forces a preflight) or from a foreign origin, the verdict must not be recorded.
+    flag_id = _flag()
+    body = json.dumps({"flag_id": flag_id, "verdict": "poisoned", "paper": PAPER, "note": ""})
+    no_type = client.post("/monitor/api/verdict", headers={**_auth(), **CARLA}, content=body)
+    foreign = client.post("/monitor/api/verdict", content=body,
+                          headers={**_auth(), **CARLA, "Content-Type": "application/json", "Origin": "https://evil.example"})
+    cross = client.post("/monitor/api/verdict", content=body,
+                        headers={**_auth(), **CARLA, "Content-Type": "application/json", "Sec-Fetch-Site": "cross-site"})
+    assert {no_type.status_code, foreign.status_code, cross.status_code} == {403}
+    assert memory.default().history(PAPER) == []
+    same = client.post("/monitor/api/verdict", content=body, headers={**_auth(), **CARLA, "Content-Type": "application/json",
+                       "Origin": "http://testserver", "Sec-Fetch-Site": "same-origin"})
+    assert same.status_code == 200
+
+
+def test_phoenix_down_costs_one_lookup_per_minute(monkeypatch, tmp_path):
+    monkeypatch.setenv("REQUEST_DB", str(tmp_path / "requests.sqlite"))
+    monkeypatch.setenv("PHOENIX_COLLECTOR_ENDPOINT", "http://phoenix:6006/v1/traces")
+    monitor._project_ids.clear()
+    calls = []
+
+    def down(*args, **kwargs):
+        calls.append(1)
+        raise OSError("connection refused")
+
+    monkeypatch.setattr(monitor.urllib.request, "urlopen", down)
+    log = requestlog.default()
+    for i in range(5):
+        log.record(email="a@example.com", endpoint="e", question=str(i), outcome="answered", latency_ms=1, trace_id="ab" * 16)
+    log.record(email="a@example.com", endpoint="e", question="untraced", outcome="answered", latency_ms=1)
+    rows = monitor._with_trace_urls(log.recent())
+    rows += monitor._with_trace_urls(log.recent())
+    assert len(calls) == 1
+    assert all(row["trace_url"].endswith("/projects") for row in rows)

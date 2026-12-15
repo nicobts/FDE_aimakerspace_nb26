@@ -101,3 +101,15 @@ def test_paper_with_many_chunks_still_returns_k(ranked, monkeypatch):
     _verdict("poisoned")
     rows = retrieval.search("q", k=5)
     assert len(rows) == 5 and BAD not in {r["source"] for r in rows}
+
+
+def test_concurrent_cache_clear_does_not_break_search(ranked, monkeypatch):
+    # A verdict clears the cache from another thread; if that lands between storing the papers and reading
+    # them back, the search must still get its answer.
+    class ClearedRightAfterStore(dict):
+        def __setitem__(self, key, value):
+            super().__setitem__(key, value)
+            self.clear()
+
+    monkeypatch.setattr(retrieval, "_EXCLUDED", ClearedRightAfterStore())
+    assert retrieval.excluded_papers() == frozenset()

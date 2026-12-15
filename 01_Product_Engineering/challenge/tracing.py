@@ -13,7 +13,7 @@ import os
 import threading
 import time
 from collections.abc import Iterator, Mapping
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from datetime import date
 
 from opentelemetry import trace
@@ -117,6 +117,11 @@ class RootSpan:
         self.span = span
         self.finished = False
 
+    def active(self):
+        """Make the root current for a block of work on THIS thread. A streaming endpoint runs each chunk
+        on a different worker thread, so the span is never left current across a yield."""
+        return trace.use_span(self.span, end_on_exit=False) if self.span is not None else nullcontext()
+
     @property
     def trace_id(self) -> str:
         return format(self.span.get_span_context().trace_id, "032x") if self.span is not None else ""
@@ -138,12 +143,14 @@ def request_span(endpoint: str, *, email: str, question: str) -> Iterator[RootSp
         return
     attributes = {ROOT_MARK: endpoint, "openinference.span.kind": "CHAIN", "user.id": email,
                   "session.id": f"{email}:{date.today().isoformat()}", "input.value": question}
-    with _tracer.start_as_current_span(endpoint, context=trace.set_span_in_context(trace.INVALID_SPAN),
-                                       attributes=attributes) as span:
-        root = RootSpan(span)
-        try:
-            yield root
-        except Exception:
-            if not root.finished:
-                span.set_attribute(OUTCOME, "error")
-            raise
+    # Started, not made current: see RootSpan.active.
+    span = _tracer.start_span(endpoint, context=trace.set_span_in_context(trace.INVALID_SPAN), attributes=attributes)
+    root = RootSpan(span)
+    try:
+        yield root
+    except BaseException:
+        if not root.finished:
+            span.set_attribute(OUTCOME, "error")
+        raise
+    finally:
+        span.end()

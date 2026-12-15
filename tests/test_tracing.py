@@ -28,7 +28,7 @@ def exported(monkeypatch):
 
 
 def _request(outcome, output):
-    with tracing.request_span("ask_research_corpus", email="carla@example.com", question="q?") as root:
+    with tracing.request_span("ask_research_corpus", email="carla@example.com", question="q?") as root, root.active():
         with tracing._tracer.start_as_current_span("litellm") as child:
             child.set_attribute("llm.output_messages.0.message.content", "secret answer")
             child.set_attribute("llm.input_messages.0.message.content", "prompt with secret")
@@ -84,7 +84,7 @@ def test_dead_collector_does_not_raise(monkeypatch):
 def test_error_or_unknown_outcome_strips_content_too(exported, outcome):
     # Fail closed: a request that errored, or a stream the client abandoned, may have been about to be
     # withheld, so only outcomes known to be safe keep the model's text.
-    with tracing.request_span("ask_research_corpus", email="a@example.com", question="q") as root:
+    with tracing.request_span("ask_research_corpus", email="a@example.com", question="q") as root, root.active():
         with tracing._tracer.start_as_current_span("litellm") as child:
             child.set_attribute("output.value", "maybe secret")
         if outcome:

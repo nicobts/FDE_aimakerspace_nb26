@@ -40,6 +40,18 @@ def _guard(credentials: HTTPBasicCredentials | None = Depends(_basic)) -> None:
         raise HTTPException(status_code=401, headers={"WWW-Authenticate": 'Basic realm="monitor"'})
 
 
+def _same_origin(request: Request) -> None:
+    """Browsers re-send Basic credentials to this origin from any page, so a verdict must prove it came
+    from the monitor page itself: a JSON content type (cross-site, that needs a preflight we never grant)
+    and no foreign Origin or Sec-Fetch-Site."""
+    content_type = request.headers.get("content-type", "").split(";")[0].strip().lower()
+    origin = request.headers.get("origin")
+    own = f"{request.url.scheme}://{request.url.netloc}"
+    fetch_site = request.headers.get("sec-fetch-site")
+    if content_type != "application/json" or (origin and origin != own) or fetch_site not in (None, "same-origin"):
+        raise HTTPException(status_code=403, detail="verdicts are accepted from the monitor page only")
+
+
 class VerdictIn(BaseModel):
     flag_id: int
     verdict: str
@@ -48,14 +60,19 @@ class VerdictIn(BaseModel):
 
 
 _project_ids: dict[str, str] = {}
+_failed_at: dict[str, float] = {}
+_RETRY_S = 60
 
 
 def _phoenix_project_id() -> str:
-    """Phoenix links a trace by project id, which only Phoenix knows. Asked once, over the internal
-    collector address; until it answers, links open the project list instead."""
+    """Phoenix links a trace by project id, which only Phoenix knows. Asked over the internal collector
+    address and remembered; a failure is remembered for a minute too, so a Phoenix that is down costs one
+    short timeout a minute, not one per row per refresh. Until it answers, links open the project list."""
     name = os.getenv("PHOENIX_PROJECT_NAME", "research-digest")
     if name in _project_ids:
         return _project_ids[name]
+    if time.monotonic() - _failed_at.get(name, -_RETRY_S) < _RETRY_S:
+        return ""
     collector = os.getenv("PHOENIX_COLLECTOR_ENDPOINT", "")
     if not collector:
         return ""
@@ -65,18 +82,21 @@ def _phoenix_project_id() -> str:
             projects = json.loads(response.read()).get("data", [])
     except Exception as exc:  # noqa: BLE001 -- a link is not worth an error on the page
         log.info(f"Phoenix project list not read ({exc})")
+        _failed_at[name] = time.monotonic()
         return ""
     found = next((p["id"] for p in projects if p.get("name") == name), "")
     if found:
         _project_ids[name] = found
+    else:
+        _failed_at[name] = time.monotonic()
     return found
 
 
-def _trace_url(trace_id: str) -> str:
-    project = _phoenix_project_id()
-    if not trace_id or not project:
-        return f"{tracing.phoenix_url()}/projects"
-    return f"{tracing.phoenix_url()}/projects/{project}/traces/{trace_id}"
+def _with_trace_urls(rows: list[dict]) -> list[dict]:
+    base = tracing.phoenix_url()
+    project = _phoenix_project_id() if any(row["trace_id"] for row in rows) else ""
+    return [{**row, "trace_url": f"{base}/projects/{project}/traces/{row['trace_id']}"
+             if project and row["trace_id"] else f"{base}/projects"} for row in rows]
 
 
 def mount(app: FastAPI, *, version: str = "", model: Callable[[], str] = lambda: "") -> None:
@@ -96,7 +116,7 @@ def mount(app: FastAPI, *, version: str = "", model: Callable[[], str] = lambda:
     def requests(email: str | None = None, outcome: str | None = None, limit: int = 100) -> dict:
         store = requestlog.default()
         rows = store.recent(limit=min(limit, 500), email=email or None, outcome=outcome or None)
-        return {"rows": [{**row, "trace_url": _trace_url(row["trace_id"])} for row in rows], "emails": store.emails()}
+        return {"rows": _with_trace_urls(rows), "emails": store.emails()}
 
     @app.get("/monitor/api/queue", dependencies=guarded, include_in_schema=False)
     def queue() -> list[dict]:
@@ -112,7 +132,7 @@ def mount(app: FastAPI, *, version: str = "", model: Callable[[], str] = lambda:
     def logs(errors: int = 0) -> list[dict]:
         return logtail.lines(limit=200, min_level=logging.WARNING if errors else logging.NOTSET)
 
-    @app.post("/monitor/api/verdict", dependencies=guarded, include_in_schema=False)
+    @app.post("/monitor/api/verdict", dependencies=[*guarded, Depends(_same_origin)], include_in_schema=False)
     def verdict(body: VerdictIn, request: Request) -> dict:
         reviewer = identity.user_email(request.headers)
         if reviewer == identity.UNKNOWN and os.getenv("APP_ENV") == "production":

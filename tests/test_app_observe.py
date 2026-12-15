@@ -22,6 +22,7 @@ class FakeRequest:
 @pytest.fixture
 def app(monkeypatch, tmp_path):
     monkeypatch.setenv("REQUEST_DB", str(tmp_path / "requests.sqlite"))
+    monkeypatch.setenv("APP_ENV", "local")
     monkeypatch.setenv("MEMORY_DB", str(tmp_path / "memory.sqlite"))
     monkeypatch.delenv("PHOENIX_COLLECTOR_ENDPOINT", raising=False)
     import app as module
@@ -125,3 +126,54 @@ def test_unparseable_final_is_logged_as_error_and_returned(app, monkeypatch):
     *_, last = app.summarize_research_paper("x" * 500, title="T", request=CARLA)
     assert last == "still not json"
     assert _rows()[0]["outcome"] == "error"
+
+
+def test_abandoned_stream_is_logged(app, monkeypatch):
+    # A researcher who closes the tab, or Gradio's time limit, ends the generator with GeneratorExit.
+    monkeypatch.setattr(app, "stream_reply", lambda prompt: iter(["{", "{\"a", "{\"ab"]))
+    chunks = app.summarize_research_paper("x" * 500, title="Left halfway", request=CARLA)
+    next(chunks)
+    chunks.close()
+    (row,) = _rows()
+    assert row["question"] == "Left halfway" and row["outcome"] == "error" and row["error"] == "abandoned"
+
+
+def test_stream_chunks_on_other_threads_stay_in_one_trace(app, monkeypatch, caplog):
+    # Gradio runs each next() of a sync generator on a worker thread with a fresh context copy: the root
+    # span must not rely on being "current" across chunks.
+    import threading
+
+    from opentelemetry.sdk.trace import TracerProvider
+    from opentelemetry.sdk.trace.export import SimpleSpanProcessor
+    from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
+
+    import tracing
+
+    exporter = InMemorySpanExporter()
+    provider = TracerProvider()
+    provider.add_span_processor(tracing.RedactWithheld(SimpleSpanProcessor(exporter)))
+    monkeypatch.setattr(tracing, "_tracer", provider.get_tracer("test"))
+
+    def stream(prompt):
+        yield "{"
+        with tracing._tracer.start_as_current_span("llm"):
+            pass
+        yield "{}"
+
+    monkeypatch.setattr(app, "stream_reply", stream)
+    monkeypatch.setattr(app, "parse_card", lambda raw, request: Response(needs_human=True, needs_human_reason="not a study"))
+    chunks = app.summarize_research_paper("x" * 500, title="T", request=CARLA)
+
+    def step():
+        try:
+            next(chunks)
+        except StopIteration:
+            pass
+
+    for _ in range(4):
+        worker = threading.Thread(target=step)
+        worker.start()
+        worker.join()
+    spans = {s.name: s for s in exporter.get_finished_spans()}
+    assert spans["llm"].parent is not None and spans["llm"].parent.span_id == spans["summarize_research_paper"].context.span_id
+    assert "Failed to detach context" not in caplog.text

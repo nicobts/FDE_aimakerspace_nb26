@@ -19,14 +19,25 @@ def test_iap_prefix_stripped():
     assert user_email(headers, env=env) == "a@example.com"
 
 
+LOCAL = {"APP_ENV": "local"}
+
+
 def test_dev_header_then_dev_env():
-    assert user_email({"X-Dev-User-Email": "marco@example.com"}, env={"DEV_USER_EMAIL": "dev@example.com"}) == "marco@example.com"
-    assert user_email({}, env={"DEV_USER_EMAIL": "dev@example.com"}) == "dev@example.com"
+    env = {**LOCAL, "DEV_USER_EMAIL": "dev@example.com"}
+    assert user_email({"X-Dev-User-Email": "marco@example.com"}, env=env) == "marco@example.com"
+    assert user_email({}, env=env) == "dev@example.com"
+
+
+def test_stand_ins_need_an_explicit_local_env():
+    # Fail safe: a production compose that forgets APP_ENV must not accept a typed identity.
+    env = {"DEV_USER_EMAIL": "dev@example.com"}
+    assert user_email({"X-Dev-User-Email": "x@example.com"}, env=env) == "unknown"
+    assert user_email({}, env={**env, "APP_ENV": "Production"}) == "unknown"
 
 
 def test_sso_header_beats_dev_header():
     headers = {"X-Forwarded-Email": "sso@example.com", "X-Dev-User-Email": "dev@example.com"}
-    assert user_email(headers, env={}) == "sso@example.com"
+    assert user_email(headers, env=LOCAL) == "sso@example.com"
 
 
 def test_production_ignores_dev_stand_ins():
@@ -48,5 +59,5 @@ def test_startup_refuses_dev_email_in_production():
 def test_dev_cookie_outside_production_only():
     # The page stores ?as= in a cookie: the browser then sends it on every call, the Gradio client's too.
     headers = {"Cookie": "other=1; dev_user_email=marco%40example.com"}
-    assert user_email(headers, env={}) == "marco@example.com"
+    assert user_email(headers, env=LOCAL) == "marco@example.com"
     assert user_email(headers, env={"APP_ENV": "production"}) == "unknown"

@@ -131,6 +131,7 @@
     });
     const body = await r.json().catch(() => ({}));
     toast(r.ok ? `${verdict}: ${paper || "flag " + flagId}` : `Not saved: ${body.detail || r.status}`);
+    if (r.ok) $("queue").innerHTML = "";  // the verdict is saved: drop the typed notes and redraw
     refresh();
   }
 
@@ -159,8 +160,11 @@
     return `last: ${esc(last.verdict)} by ${esc(last.reviewer || "?")} on ${day(last.created_at)}${last.note ? " · " + esc(last.note) : ""}`;
   }
 
-  function renderQueue(items) {
+  function renderQueue(items, force) {
     $("queue-count").textContent = `(${items.length} open)`;
+    // A reviewer halfway through a note must not lose it to the 15-second refresh.
+    const typing = [...$("queue").querySelectorAll("input")].some((i) => i === document.activeElement || i.value);
+    if (typing && !force) return;
     $("queue").innerHTML = items.length ? items.map((f) => `
       <div class="item" data-flag="${f.id}">
         <div><b>${esc(f.question)}</b> <span class="who">· ${day(f.ts)} · seen ${f.seen}×${f.withheld ? " · answer withheld" : ""}</span></div>

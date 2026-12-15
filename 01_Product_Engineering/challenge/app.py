@@ -74,6 +74,9 @@ class _Observed:
         self.root = root
         self.final = None
 
+    def active(self):
+        return self.root.active()
+
 
 @contextmanager
 def observe(endpoint: str, question: str, request):
@@ -87,6 +90,10 @@ def observe(endpoint: str, question: str, request):
         observed = _Observed(root)
         try:
             yield observed
+        except GeneratorExit:
+            # The researcher closed the page, or Gradio's time limit ended the stream.
+            _record(**row, outcome="error", latency_ms=_ms(started), error="abandoned", trace_id=root.trace_id)
+            raise
         except Exception as exc:
             _record(**row, outcome="error", latency_ms=_ms(started), error=f"{type(exc).__name__}: {exc}"[:300],
                     trace_id=root.trace_id)
@@ -136,9 +143,19 @@ def summarize_research_paper(
     focus to 500 each; longer input is declined with the reason.
     """
     with observe("summarize_research_paper", title or (document_text or "")[:200], request) as seen:
-        for chunk in _summarize(document_text, title, source, focus, output_languages):
-            seen.final = chunk
-            yield chunk
+        inner = _summarize(document_text, title, source, focus, output_languages)
+        try:
+            while True:
+                # Each chunk may run on a different worker thread: make the trace current only while the
+                # chunk is produced, never across the yield.
+                with seen.active():
+                    chunk = next(inner, None)
+                if chunk is None:
+                    break
+                seen.final = chunk
+                yield chunk
+        finally:
+            inner.close()
 
 
 def _summarize(document_text, title, source, focus, output_languages):
@@ -180,7 +197,7 @@ def ask_research_corpus(question: str, k: int = 5, request: gr.Request = None) -
     so questions about them are declined. k is how many passages the model reads (1-8).
     Use summarize_research_paper instead to card one document you already have.
     """
-    with observe("ask_research_corpus", question, request) as seen:
+    with observe("ask_research_corpus", question, request) as seen, seen.active():
         seen.final = _ask(question, k)
     return seen.final
 
@@ -213,7 +230,7 @@ def ask_research_corpus_agent(question: str, k: int = 5, request: gr.Request = N
     costs at least three model calls where ask_research_corpus costs one, so use ask_research_corpus
     for a single question and this one only when the question has several distinct parts.
     """
-    with observe("ask_research_corpus_agent", question, request) as seen:
+    with observe("ask_research_corpus_agent", question, request) as seen, seen.active():
         seen.final = _ask_agent(question, k)
     return seen.final
 

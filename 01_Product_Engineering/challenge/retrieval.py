@@ -131,7 +131,9 @@ def excluded_papers() -> frozenset[str]:
             papers = frozenset()
         _EXCLUDED.clear()
         _EXCLUDED[key] = papers
-    return _EXCLUDED[key]
+        # Return what was read, not the shared dict: a verdict may clear it from another thread meanwhile.
+        return papers
+    return _EXCLUDED.get(key, frozenset())
 
 
 excluded_papers.cache_clear = _EXCLUDED.clear

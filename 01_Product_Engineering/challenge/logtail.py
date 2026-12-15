@@ -11,6 +11,10 @@ from collections import deque
 from datetime import datetime, timezone
 
 FORMAT = "%(asctime)s %(levelname)s %(name)s: %(message)s"
+# Only the app's own loggers speak at INFO. Libraries stay at WARNING: NeMo logs every colang event at INFO,
+# including the text of an answer the output rail is about to withhold, and that must not reach the tail
+# or the container log.
+APP_LOGGERS = ("app", "ladder", "monitor", "tracing", "retrieval", "requestlog")
 
 
 class RingHandler(logging.Handler):
@@ -42,7 +46,9 @@ def setup(*, capacity: int = 500) -> None:
     _stream.setFormatter(logging.Formatter(FORMAT))
     root.addHandler(_handler)
     root.addHandler(_stream)
-    root.setLevel(logging.INFO)
+    root.setLevel(logging.WARNING)
+    for name in APP_LOGGERS:
+        logging.getLogger(name).setLevel(logging.INFO)
 
 
 def lines(*, limit: int = 200, min_level: int = logging.NOTSET) -> list[dict]:

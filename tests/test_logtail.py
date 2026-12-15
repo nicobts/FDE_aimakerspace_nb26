@@ -20,14 +20,14 @@ def fresh():
 def test_ring_keeps_last_capacity():
     logtail.setup(capacity=3)
     for i in range(5):
-        logging.getLogger("t").info("line %d", i)
+        logging.getLogger("app").info("line %d", i)
     assert [line["message"] for line in logtail.lines()] == ["line 2", "line 3", "line 4"]
 
 
 def test_min_level_filters_errors():
     logtail.setup()
-    logging.getLogger("t").info("fine")
-    logging.getLogger("t").warning("bad")
+    logging.getLogger("app").info("fine")
+    logging.getLogger("app").warning("bad")
     assert [line["message"] for line in logtail.lines(min_level=logging.WARNING)] == ["bad"]
     assert logtail.lines()[-1]["level"] == "WARNING"
 
@@ -45,3 +45,14 @@ def test_ladder_diagnostics_reach_the_tail():
     logtail.setup()
     ladder._NoMemory.record_flag(question="q", flags=["x"])
     assert any("review item not written" in line["message"] for line in logtail.lines(min_level=logging.WARNING))
+
+
+def test_library_info_stays_out_of_the_tail():
+    # NeMo logs every colang event at INFO, the bot message text included: a withheld answer would land in
+    # the tail (and the container log) before the rail withholds it.
+    logtail.setup()
+    logging.getLogger("nemoguardrails.colang.v1_0.runtime.runtime").info("Processing event: {'text': 'SENTINEL'}")
+    logging.getLogger("LiteLLM").info("SENTINEL in a prompt")
+    logging.getLogger("app").info("kept")
+    messages = [line["message"] for line in logtail.lines()]
+    assert "kept" in messages and not any("SENTINEL" in m for m in messages)

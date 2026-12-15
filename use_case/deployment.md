@@ -50,6 +50,11 @@ GCP VM, behind Traefik and a Google SSO auth proxy. Manifests: [`09_Infrastructu
 - **Live loop:** poisoning a paper from the page made the next identical question retrieve without it; approving it from Live verdicts put it back.
 - **Latency:** Phoenix showed straight away that the query-embedding call was taking 24 to 31 s (OpenRouter, qwen3-embedding) while the answer took 4 to 8 s. A direct call outside the app measured 12.5 s and 3.9 s, so the slowness is on the provider's side, not in the app. The TC8 budget measured that stage at 1.3 s p95: watch it.
 - **Cold start:** the first question after a start spends about 55 s outside any traced call, in loading the guardrails. They are not instrumented yet.
+- **Review fixes (2026-12-15):**
+  - Library loggers stay at WARNING, because NeMo logs the text of an answer at INFO before the output rail can withhold it; only the app's own loggers write INFO to the tail.
+  - A streamed request now stays one trace across Gradio's worker threads.
+  - An abandoned stream is logged as an error.
+  - A Phoenix that is down costs the monitor one short lookup a minute.
 
 **Retention, pending the DPO** (the store holds researchers' emails and questions):
 
@@ -64,7 +69,8 @@ Phoenix receives the raw email by design, because the owner chose email as the i
   - confirm which proxy runs behind Traefik (oauth2-proxy expected);
   - its email header must be listed in the forwardAuth middleware's `authResponseHeaders`, so Traefik **overwrites** any copy a browser sends (otherwise anyone can sign verdicts as a colleague);
   - set `USER_EMAIL_HEADER` to that header (`X-Forwarded-Email` for oauth2-proxy);
-  - set `APP_ENV=production`, which disables the `?as=` and `DEV_USER_EMAIL` stand-ins and refuses to start if `DEV_USER_EMAIL` is set.
+  - set `APP_ENV=production`: the app then refuses to start if `DEV_USER_EMAIL` is set, and refuses unsigned verdicts. The `?as=` and `DEV_USER_EMAIL` stand-ins work only when `APP_ENV` is `local` or `dev`, so a forgotten variable is safe;
+  - verdicts are accepted only as same-origin JSON (a cross-site page cannot reuse the reviewer's login). Behind Traefik over HTTPS, uvicorn must trust the forwarded scheme (`--proxy-headers` with Traefik as the allowed forwarder). Otherwise the page's `https://` Origin will not match and every verdict gets a 403.
 - **Phoenix in production:**
   - under a path on the app's host (`PHOENIX_HOST_ROOT_PATH=/phoenix`, two Traefik labels, behind the same SSO middleware), so no new DNS record, certificate or SSO redirect is needed;
   - Phoenix auth on, with a 1 GB memory cap;

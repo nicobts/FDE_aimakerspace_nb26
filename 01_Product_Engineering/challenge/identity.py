@@ -23,6 +23,11 @@ def _production(env: Mapping[str, str]) -> bool:
     return env.get("APP_ENV") == "production"
 
 
+def _local(env: Mapping[str, str]) -> bool:
+    # Opt-in, not opt-out: a deployment that forgets APP_ENV gets no stand-ins.
+    return env.get("APP_ENV") in ("local", "dev")
+
+
 def _header(headers: Mapping[str, str], name: str) -> str:
     wanted = name.lower()
     return next((value for key, value in headers.items() if key.lower() == wanted), "")
@@ -48,7 +53,7 @@ def _clean(value: str) -> str:
 def user_email(headers: Mapping[str, str], *, env: Mapping[str, str] = os.environ) -> str:
     """The asking user's email, lowercased, or "unknown"."""
     email = _clean(_header(headers, env.get("USER_EMAIL_HEADER", "X-Forwarded-Email")))
-    if not email and not _production(env):
+    if not email and _local(env):
         email = (_clean(_header(headers, DEV_HEADER)) or _clean(_cookie(headers, DEV_COOKIE))
                  or _clean(env.get("DEV_USER_EMAIL", "")))
     return email or UNKNOWN

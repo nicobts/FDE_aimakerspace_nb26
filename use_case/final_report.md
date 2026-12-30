@@ -134,4 +134,10 @@ The software work is predictable. The approvals and the release of internal docu
 - **Why it is built this way:** `use_case/decisions.md`. Known failures are in `use_case/evals/failures.md`, and deployment answers in `use_case/deployment.md` and `use_case/ecosystem.md`.
 - **Known gaps:** a load test on Sonnet 5 only, no nightly schedule, no EU model tested, no researcher questions, and one test question (`q04`) that every model gets wrong.
 
+## 9. Closing note
+
+This project has lost focus and interest inside the customer's company, because other needs are more urgent. It was still very useful. Working on it built trust with the customer and helped unlock the next phase: they have allocated a proper budget and want to develop complete, end-to-end use cases, from MVP to proof of concept to production. Those use cases are already being discussed and designed.
+
+Replies to this report are expected after the Christmas holidays.
+
 Thank you to the R&D team, who reviewed the assumptions and told me the experts in each department must confirm the data; to customer IT and the data scientists, whose questions about the EU, Copilot and flagging instead of blocking changed the design; and to my CTO, who supervised the work.

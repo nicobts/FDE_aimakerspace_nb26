@@ -175,6 +175,46 @@ answers and flags keep working and nothing is remembered.
   history shows one continuous piece of work from Week 1 to Week 9.
 -->
 
-<!-- Week 9 -->
-
 Deployment answers: [`deployment.md`](./deployment.md). EXTRA, beyond the brief: monitoring page and Phoenix tracing, see [TC9 EXTRA](../09_Infrastructure/challenge/README.md#extra-monitoring-and-tracing-beyond-the-brief) and [`deployment.md`, Monitoring](./deployment.md#monitoring-tc9-extra-built-and-tested-on-the-laptop-2026-12-15-not-deployed-yet).
+
+The eight Week 1 answers are at the top of this file. The other questions, as of 2026-12-30:
+
+| # | Question | Answer |
+| :---: | --- | --- |
+| 9 | Is there a GPU pool, and how do you get on it? | Customer IT is fine with a VM with a GPU on GCP if needed, or with an EU-hosted Gemini model instead. Not needed if the model is hosted. |
+| 10 | Who owns the platform, and what is their intake process? | Customer IT. No existing platform or intake process (Week 1). |
+| 11 | Is there a base image you must start from? | No restriction given. Today: `python:3.12-slim`. |
+| 12 | Does an image need scanning or signing? | No requirement given. |
+| 13 | Is sign-in handled before the app? | Yes by design: Google sign-in in front of the app. The exact proxy is not confirmed. |
+| 14 | How does the app authenticate outward? | One provider key today. Later the AI gateway holds the key. |
+| 15 | Is workload identity available? | The drafted deploy job uses workload identity federation. Not confirmed with customer IT. |
+| 16 | Is the service reachable except through the proxy? | No, by design: only the reverse proxy shares its network. To verify on the server. |
+| 17 | How are secrets injected and rotated? | GitHub secret, written to a file on the server by the deploy job. Rotated by hand. |
+| 18 | What is on the egress allowlist, and who adds to it? | Internal network only, behind the VPN: the tool is for internal use. The hosts the app needs today (`deployment.md`, answer 7) still have to be agreed. |
+| 19 | Which network is it in, and what can it reach internally? | The customer's private network, behind the VPN. A private link to the environment that hosts their ERP is being built. |
+| 20 | What data classification may this app process? | Proposed: public papers and the researchers' questions only. To confirm with the DPO. |
+| 21 | May data leave the region? | Customer IT, Week 5: a model outside the EU is the worst case. Treated as a rule: EU-hosted only. |
+| 22 | How long may prompts and responses be kept? | Proposed: request log 90 days, traces 30 days. Waiting for the DPO. |
+| 23 | Is there a data-loss scan on outgoing traffic? | No scan mentioned, because no outgoing traffic is planned. **Open point:** a hosted model and the search embeddings are outgoing calls today, so they need a private route or a local model. |
+| 24 | May you download open weights, and from where? | Yes, any open-weight model, as long as it is kept separate and runs locally. |
+| 25 | Is there a model approval process? | An internal discussion and assessment by IT and compliance. No particular restriction given. Duration not known. |
+| 26 | What must this integrate with, and who owns it? | Nothing for the pilot. Asked for later in Week 5: Microsoft Copilot over MCP. An older ERP with APIs was mentioned. Owner: customer IT. |
+| 27 | Is that integration real-time or batch? | Copilot would be real-time. Not in the pilot. |
+| 28 | What review is required, and how long does it take? | No formal review. IT wants to test the tool first, then the data science team, before R&D gets it. Duration not known. |
+| 29 | Who is on call once it is live? | Nobody assigned. Proposed: me during the pilot. After it: to agree. |
+| 30 | What is the rollback procedure? | Drafted: run the deploy again with the previous tag. Never timed on the server. |
+
+**What this says:** the answers that depend on my design are mostly drafted. Customer IT sets few
+restrictions. What is still open is how long its assessment takes, and how a hosted model is reached from an internal-only network.
+
+### The map: what the app has to pass
+
+The times are my planning estimates. No owner has confirmed one.
+
+| Gate | Who owns it | How long | What they need |
+| --- | --- | --- | --- |
+| Model assessment, EU-hosted | Customer IT and compliance | 1 week (estimate) | The candidate model and region, and its score on the 18 questions |
+| Data protection answer on logs | DPO | 2 to 3 weeks (estimate) | What is stored, for how long, and why (`deployment.md`, Retention) |
+| Test by IT, then by data science | Customer IT and the data science team | 2 to 3 weeks (estimate) | A running version, the Week 6 attack and its fix |
+| Network rules for the server | Customer IT | During the IT test (estimate) | The host list in `deployment.md`, answer 7 |
+| Final agreement | My CTO and the customer | 1 week (estimate) | `final_report.md` and the answers above |

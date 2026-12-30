@@ -78,5 +78,6 @@ would notice.
 | Week | Decision | Why, and what you rejected |
 | --- | --- | --- |
 | 3 | Retrieval approach, and a second contract next to the card | The card contract (`Request` → `Response`) is unchanged and `solve()` now implements it. Asking a question of the whole corpus is a different In → Out, so it got its own model, `CorpusAnswer` in `schema.py`: In = a question in English or Italian; Out = an answer citing works as [W<id>], the `sources` it is grounded in, every id the model was shown (`retrieved`), or `needs_human = true` with a reason and no answer. Rejected: adding `answer` and `sources` to the card `Response`, which would make one model mean two things and leave most card fields empty on every answer. The technique and what it beat are in `decisions.md`, week 3. |
-| 5 | Agent architecture | <!-- TC5 --> |
-| 8 | Model | <!-- TC8 --> |
+| 5 | Agent architecture | Keep the fixed pipeline: one search, one model call. A subagent was built and measured; it cited the same papers at 2.9 and 4.2 times the tokens and 7 to 8 times the time. Details in `decisions.md`, week 5. |
+| 8 | Model | Keep `qwen3.5:9b`, local, as the reference model (0.72 on 18 questions). Rejected as default: Sonnet 5 through a US route (0.80, faster, but the data leaves the EU), the small open models (0.31 and below), and fine-tuning now. Details in `decisions.md`, week 8. |
+| 10 | Scope of the first real use | Proposed, not yet approved: a pilot on public papers, corpus questions only, with an EU-hosted model. See `final_report.md`. |
